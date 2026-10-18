@@ -1,0 +1,8 @@
+{
+  "name": "Acadastra",
+  "description": "An academic improvement guidance platform and hackathon system with performance trend tracking, explainable AI study recommendations, and team architecture docs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

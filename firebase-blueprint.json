@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile document storing user identity and metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The Firebase Auth user UID" },
+        "email": { "type": "string", "description": "User email address" },
+        "displayName": { "type": "string", "description": "User full name or student nickname" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of account creation" }
+      },
+      "required": ["id", "email", "createdAt"]
+    },
+    "PracticeScore": {
+      "title": "PracticeScore",
+      "description": "Individual student test score entry recorded under a user's account",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique score identifier" },
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "subject": { "type": "string", "description": "Subject name" },
+        "topic": { "type": "string", "description": "Specific topic name" },
+        "score": { "type": "number", "description": "Points earned" },
+        "total": { "type": "number", "description": "Total possible points" },
+        "percentage": { "type": "number", "description": "Score percentage 0 to 100" },
+        "date": { "type": "string", "description": "ISO timestamp of attempt" }
+      },
+      "required": ["id", "userId", "subject", "topic", "score", "total", "percentage", "date"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "AI-generated personalized study guide or practice test",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique material identifier" },
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "type": { "type": "string", "enum": ["guide", "test"], "description": "Material category" },
+        "subject": { "type": "string", "description": "Subject area" },
+        "topic": { "type": "string", "description": "Target topic" },
+        "title": { "type": "string", "description": "Generated material title" },
+        "summary": { "type": "string", "description": "Summary or key takeaways" },
+        "items": { "type": "array", "description": "Generated questions or practice guide cards" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" }
+      },
+      "required": ["id", "userId", "type", "subject", "topic", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile documents strictly accessible by the owning user"
+    },
+    "/users/{userId}/scores/{scoreId}": {
+      "schema": "PracticeScore",
+      "description": "Student test scores owned and accessible only by the student"
+    },
+    "/users/{userId}/study_materials/{materialId}": {
+      "schema": "StudyMaterial",
+      "description": "Gemini AI generated study guides and practice tests for the student"
+    }
+  }
+}

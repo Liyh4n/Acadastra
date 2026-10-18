@@ -1,0 +1,65 @@
+[
+  {
+    "id": "rec-seed-001",
+    "subject": "Mathematics",
+    "topic": "Polynomial Equations",
+    "score": 5,
+    "total": 10,
+    "percentage": 50,
+    "date": "2026-10-15T09:30:00.000Z"
+  },
+  {
+    "id": "rec-seed-002",
+    "subject": "Mathematics",
+    "topic": "Polynomial Equations",
+    "score": 7,
+    "total": 10,
+    "percentage": 70,
+    "date": "2026-10-16T14:15:00.000Z"
+  },
+  {
+    "id": "rec-seed-003",
+    "subject": "Mathematics",
+    "topic": "Polynomial Equations",
+    "score": 9,
+    "total": 10,
+    "percentage": 90,
+    "date": "2026-10-17T11:00:00.000Z"
+  },
+  {
+    "id": "rec-seed-004",
+    "subject": "Physics",
+    "topic": "Kinematics",
+    "score": 9,
+    "total": 10,
+    "percentage": 90,
+    "date": "2026-10-16T10:00:00.000Z"
+  },
+  {
+    "id": "rec-seed-005",
+    "subject": "Physics",
+    "topic": "Kinematics",
+    "score": 6,
+    "total": 10,
+    "percentage": 60,
+    "date": "2026-10-17T15:30:00.000Z"
+  },
+  {
+    "id": "rec-seed-006",
+    "subject": "Chemistry",
+    "topic": "Organic Reactions",
+    "score": 4,
+    "total": 10,
+    "percentage": 40,
+    "date": "2026-10-17T16:45:00.000Z"
+  },
+  {
+    "id": "rec-seed-007",
+    "subject": "Computer Science",
+    "topic": "Recursion & Dynamic Programming",
+    "score": 8,
+    "total": 10,
+    "percentage": 80,
+    "date": "2026-10-17T18:20:00.000Z"
+  }
+]

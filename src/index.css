@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --primary: #4169e1;
+    --primary-light: #edf2ff;
+    --background: #f5f7fb;
+    --surface: #ffffff;
+    --text: #202b45;
+    --muted: #68738a;
+    --border: #e2e7f0;
+    --success: #16865c;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--background);
+    color: var(--text);
+  }
+
+  code, pre, .font-mono {
+    font-family: 'IBM Plex Mono', monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

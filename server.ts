@@ -407,16 +407,22 @@ app.post('/api/checklist/toggle', (req, res) => {
   }
 });
 
-// Shared Gemini client and model configuration
+// Shared singleton Gemini client and model configuration
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+let cachedGeminiClient: GoogleGenAI | null = null;
+let cachedGeminiKey: string | null = null;
 
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  if (!cachedGeminiClient || cachedGeminiKey !== apiKey) {
+    cachedGeminiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+    cachedGeminiKey = apiKey;
+  }
+  return cachedGeminiClient;
 }
 
 function formatGeminiError(err: any): { status: number; message: string } {
@@ -446,16 +452,40 @@ function formatGeminiError(err: any): { status: number; message: string } {
   };
 }
 
-// Helper to ensure Gemini calls complete swiftly
-async function generateWithTimeout<T>(promise: Promise<T>, timeoutMs = 25000): Promise<T> {
-  let timer: NodeJS.Timeout;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('AI generation timed out')), timeoutMs);
-  });
+// Helper with single automatic retry to smooth out occasional Gemini latency spikes
+async function generateWithTimeout<T>(
+  task: (() => Promise<T>) | Promise<T>,
+  timeoutMs = 20000
+): Promise<T> {
+  const runOnce = async (ms: number): Promise<T> => {
+    let timer: NodeJS.Timeout;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('AI generation timed out')), ms);
+    });
+    try {
+      const p = typeof task === 'function' ? task() : task;
+      return await Promise.race([p, timeoutPromise]);
+    } finally {
+      clearTimeout(timer!);
+    }
+  };
+
+  if (typeof task !== 'function') {
+    return runOnce(timeoutMs);
+  }
+
   try {
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    clearTimeout(timer!);
+    return await runOnce(Math.min(timeoutMs, 18000));
+  } catch (err: any) {
+    const status = Number(err?.status || err?.statusCode || 0);
+    const msg = String(err?.message || '');
+    const retryable =
+      /timed out|ECONNRESET|ETIMEDOUT|fetch failed/i.test(msg) ||
+      status === 429 ||
+      status >= 500;
+    if (!retryable) throw err;
+    await new Promise((r) => setTimeout(r, 400));
+    return runOnce(25000);
   }
 }
 
@@ -489,7 +519,8 @@ Instructions:
 - Question 3 (Challenge): Higher-order question pushing a ${levelLabel} student toward mastery.`;
 
     const interaction = await generateWithTimeout(
-      ai.interactions.create({
+      () =>
+        ai.interactions.create({
         model: GEMINI_MODEL,
         system_instruction: 'You are Acadastra AI, a clear, accurate tutor covering every school and college subject. Always return valid JSON matching the requested schema.',
         input: prompt,
@@ -513,7 +544,7 @@ Instructions:
         },
         store: false,
       }),
-      25000
+      45000
     );
 
     const text = interaction.output_text?.trim() || '[]';
@@ -557,7 +588,8 @@ Instructions:
 - In "keyFormulas", list 3-5 essential rules, formulas, frameworks, or key facts relevant to ${topic} at the ${levelLabel} level.`;
 
     const interaction = await generateWithTimeout(
-      ai.interactions.create({
+      () =>
+        ai.interactions.create({
         model: GEMINI_MODEL,
         system_instruction: 'You are Acadastra AI, an expert tutor covering every academic subject. Always return valid JSON matching the requested schema.',
         input: prompt,
@@ -589,7 +621,7 @@ Instructions:
         },
         store: false,
       }),
-      25000
+      45000
     );
 
     const text = interaction.output_text?.trim() || '{}';
@@ -634,7 +666,8 @@ Instructions:
 - Give a helpful hint and clear explanation for each question.`;
 
     const interaction = await generateWithTimeout(
-      ai.interactions.create({
+      () =>
+        ai.interactions.create({
         model: GEMINI_MODEL,
         system_instruction: 'You are Acadastra AI, an adaptive assessment specialist covering every school and college subject. Always return valid JSON matching the requested schema.',
         input: prompt,
@@ -668,7 +701,7 @@ Instructions:
         },
         store: false,
       }),
-      25000
+      45000
     );
 
     const text = interaction.output_text?.trim() || '{}';
@@ -761,7 +794,8 @@ Extract:
 8. "feedback": Constructive 1-2 sentence advice written for a ${levelLabel} student.`;
 
     const interaction = await generateWithTimeout(
-      ai.interactions.create({
+      () =>
+        ai.interactions.create({
         model: GEMINI_MODEL,
         system_instruction: 'You are Acadastra AI, an expert teacher and curriculum assessor. Always return valid JSON matching the requested schema.',
         input: [
@@ -799,7 +833,7 @@ Extract:
         },
         store: false,
       }),
-      25000
+      45000
     );
 
     const text = interaction.output_text?.trim() || '{}';
@@ -815,61 +849,65 @@ Extract:
   }
 });
 
-// Static asset serving and SPA routing
-const distPath = path.join(__dirname, 'dist');
-const indexHtmlPath = path.join(distPath, 'index.html');
-const isDev =
-  process.env.npm_lifecycle_event === 'dev' ||
-  (process.env.NODE_ENV === 'development' && !fs.existsSync(indexHtmlPath));
+if (!process.env.VERCEL) {
+  // Static asset serving and SPA routing
+  const distPath = path.join(__dirname, 'dist');
+  const indexHtmlPath = path.join(distPath, 'index.html');
+  const isDev =
+    process.env.npm_lifecycle_event === 'dev' ||
+    (process.env.NODE_ENV === 'development' && !fs.existsSync(indexHtmlPath));
 
-if (!isDev && fs.existsSync(indexHtmlPath)) {
-  // Synchronous static file serving for production Cloud Run deployment
-  app.use(express.static(distPath));
-  app.get('*', (_req, res) => {
-    res.sendFile(indexHtmlPath);
-  });
-} else if (isDev) {
-  // Mount Vite middleware asynchronously in development
-  import('vite')
-    .then(({ createServer }) => {
-      return createServer({
-        server: { middlewareMode: true },
-        appType: 'spa',
+  if (!isDev && fs.existsSync(indexHtmlPath)) {
+    // Synchronous static file serving for production Cloud Run deployment
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(indexHtmlPath);
+    });
+  } else if (isDev) {
+    // Mount Vite middleware asynchronously in development
+    import('vite')
+      .then(({ createServer }) => {
+        return createServer({
+          server: { middlewareMode: true },
+          appType: 'spa',
+        });
+      })
+      .then((vite) => {
+        app.use(vite.middlewares);
+      })
+      .catch((err) => {
+        console.warn('Vite dev middleware could not be loaded:', err);
+        if (fs.existsSync(indexHtmlPath)) {
+          app.use(express.static(distPath));
+          app.get('*', (_req, res) => res.sendFile(indexHtmlPath));
+        }
       });
-    })
-    .then((vite) => {
-      app.use(vite.middlewares);
-    })
-    .catch((err) => {
-      console.warn('Vite dev middleware could not be loaded:', err);
+  } else {
+    // Graceful fallback if dist is building
+    if (fs.existsSync(distPath)) {
+      app.use(express.static(distPath));
+    }
+    app.get('*', (_req, res) => {
       if (fs.existsSync(indexHtmlPath)) {
-        app.use(express.static(distPath));
-        app.get('*', (_req, res) => res.sendFile(indexHtmlPath));
+        res.sendFile(indexHtmlPath);
+      } else {
+        res.send(
+          '<!DOCTYPE html><html><head><title>Acadastra</title></head><body><div id="root">Acadastra is loading...</div></body></html>'
+        );
       }
     });
-} else {
-  // Graceful fallback if dist is building
-  if (fs.existsSync(distPath)) {
-    app.use(express.static(distPath));
   }
-  app.get('*', (_req, res) => {
-    if (fs.existsSync(indexHtmlPath)) {
-      res.sendFile(indexHtmlPath);
-    } else {
-      res.send(
-        '<!DOCTYPE html><html><head><title>Acadastra</title></head><body><div id="root">Acadastra is loading...</div></body></html>'
-      );
-    }
+
+  // Start listening immediately on 0.0.0.0:PORT (default 3000 as configured by Cloud Run)
+  const PORT = Number(process.env.PORT) || 3000;
+
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Acadastra server successfully listening on 0.0.0.0:${PORT}`);
+  });
+
+  server.on('error', (err: any) => {
+    console.error(`Server error on port ${PORT}:`, err);
   });
 }
 
-// Start listening immediately on 0.0.0.0:PORT (default 3000 as configured by Cloud Run)
-const PORT = Number(process.env.PORT) || 3000;
-
-const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Acadastra server successfully listening on 0.0.0.0:${PORT}`);
-});
-
-server.on('error', (err: any) => {
-  console.error(`Server error on port ${PORT}:`, err);
-});
+export default app;

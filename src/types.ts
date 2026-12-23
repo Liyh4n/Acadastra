@@ -1,3 +1,38 @@
+export const EDUCATION_LEVEL_GROUPS = [
+  {
+    label: 'Elementary',
+    levels: [
+      'Grade 1',
+      'Grade 2',
+      'Grade 3',
+      'Grade 4',
+      'Grade 5',
+      'Grade 6',
+    ],
+  },
+  {
+    label: 'Junior High School',
+    levels: ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'],
+  },
+  {
+    label: 'Senior High School',
+    levels: ['Grade 11', 'Grade 12'],
+  },
+  {
+    label: 'College / University',
+    levels: [
+      '1st Year College',
+      '2nd Year College',
+      '3rd Year College',
+      '4th Year College',
+    ],
+  },
+] as const;
+
+export const ALL_EDUCATION_LEVELS: string[] = EDUCATION_LEVEL_GROUPS.flatMap(
+  (g) => [...g.levels]
+);
+
 export interface ScoreEntry {
   id: string;
   userId?: string;
@@ -33,7 +68,12 @@ export interface AnalysisResponse {
 
 export interface ChecklistItem {
   id: string;
-  role: 'UI/UX Designer' | 'Frontend Developer' | 'Backend Developer' | 'Researcher / AI Designer' | 'Diagram Creator';
+  role:
+    | 'UI/UX Designer'
+    | 'Frontend Developer'
+    | 'Backend Developer'
+    | 'Researcher / AI Designer'
+    | 'Diagram Creator';
   task: string;
   completed: boolean;
   deliverable: string;
@@ -43,6 +83,7 @@ export interface UserProfile {
   uid: string;
   email: string | null;
   displayName: string | null;
+  educationLevel?: string;
   photoURL?: string | null;
   isAnonymous?: boolean;
 }

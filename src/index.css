@@ -1,28 +1,79 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --primary: #4169e1;
+    --primary-hover: #3457c5;
     --primary-light: #edf2ff;
     --background: #f5f7fb;
     --surface: #ffffff;
-    --text: #202b45;
-    --muted: #68738a;
-    --border: #e2e7f0;
-    --success: #16865c;
+    --surface-subtle: #f8fafd;
+    --text: #1c263b;
+    --muted: #5d6982;
+    --border: #e1e6f0;
+    --success: #158059;
+    --warning: #c26d09;
+    --danger: #c82d2d;
+    color-scheme: light;
   }
 
+  .dark {
+    --primary: #638aff;
+    --primary-hover: #7a9cff;
+    --primary-light: #17233d;
+    --background: #0b1120;
+    --surface: #131c31;
+    --surface-subtle: #19243d;
+    --text: #eef2f8;
+    --muted: #9aa8c1;
+    --border: #25324e;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    color-scheme: dark;
+  }
+
+  html,
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: var(--background);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    min-height: 100%;
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--surface);
     color: var(--text);
   }
 
-  code, pre, .font-mono {
-    font-family: 'IBM Plex Mono', monospace;
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

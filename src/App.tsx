@@ -1,15 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
   collection,
   doc,
+  getDoc,
   setDoc,
   deleteDoc,
   onSnapshot,
   query,
   orderBy,
 } from 'firebase/firestore';
+import { GraduationCap, User as UserIcon } from 'lucide-react';
 import { auth, db, validateFirestoreConnection } from './firebase.ts';
+import { LandingPage } from './components/LandingPage.tsx';
 import { Header } from './components/Header.tsx';
 import { AcademicOverview } from './components/AcademicOverview.tsx';
 import { ScoreForm } from './components/ScoreForm.tsx';
@@ -18,52 +21,96 @@ import { StudyGuide } from './components/StudyGuide.tsx';
 import { PracticeHistory } from './components/PracticeHistory.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
 import { GeminiStudyModal } from './components/GeminiStudyModal.tsx';
-import { ScoreEntry, TopicHistory, UserProfile } from './types.ts';
+import { CreatorCredit } from './components/CreatorCredit.tsx';
+import { LoadingScreen } from './components/LoadingScreen.tsx';
+import {
+  EDUCATION_LEVEL_GROUPS,
+  ScoreEntry,
+  TopicHistory,
+  UserProfile,
+} from './types.ts';
 import { analyzeScore, analyzeHistory } from './analysis.ts';
+import { useTheme } from './useTheme.ts';
+
+const GUEST_LEVEL_KEY = 'acadastra_guest_level';
 
 export default function App() {
+  const { theme, setTheme, resolvedTheme } = useTheme();
+
+  // Start on the front page before entering the main workspace
+  const [showSplash, setShowSplash] = useState(true);
+  const [showLanding, setShowLanding] = useState(true);
+  const handleSplashDone = useCallback(() => setShowSplash(false), []);
+
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [guestLevel, setGuestLevel] = useState<string>(() => {
+    try {
+      return localStorage.getItem(GUEST_LEVEL_KEY) || 'Grade 10';
+    } catch {
+      return 'Grade 10';
+    }
+  });
+
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signup');
 
-  // Gemini AI Modal state
   const [geminiModalOpen, setGeminiModalOpen] = useState(false);
   const [geminiModalSubject, setGeminiModalSubject] = useState('');
   const [geminiModalTopic, setGeminiModalTopic] = useState('');
+  const [geminiModalMode, setGeminiModalMode] = useState<'guide' | 'test'>(
+    'guide'
+  );
 
   const [scores, setScores] = useState<ScoreEntry[]>([]);
   const [history, setHistory] = useState<TopicHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Validate connection on boot
+  const activeEducationLevel = user?.educationLevel || guestLevel;
+
   useEffect(() => {
     validateFirestoreConnection();
   }, []);
 
-  // Listen to Auth State
+  // Listen to Firebase Auth state and load user's saved educationLevel
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser: User | null) => {
-      if (firebaseUser) {
-        setUser({
-          uid: firebaseUser.uid,
-          email: firebaseUser.email,
-          displayName: firebaseUser.displayName,
-          photoURL: firebaseUser.photoURL,
-          isAnonymous: firebaseUser.isAnonymous,
-        });
-      } else {
-        setUser(null);
+    const unsubscribeAuth = onAuthStateChanged(
+      auth,
+      async (firebaseUser: User | null) => {
+        if (firebaseUser) {
+          let savedLevel: string | undefined;
+          try {
+            const snap = await getDoc(doc(db, 'users', firebaseUser.uid));
+            if (snap.exists()) {
+              const data = snap.data() as { educationLevel?: string };
+              if (data.educationLevel) {
+                savedLevel = data.educationLevel;
+              }
+            }
+          } catch (err) {
+            console.warn('Could not read user profile level:', err);
+          }
+
+          setUser({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName,
+            educationLevel: savedLevel,
+            photoURL: firebaseUser.photoURL,
+            isAnonymous: firebaseUser.isAnonymous,
+          });
+        } else {
+          setUser(null);
+        }
       }
-    });
+    );
 
     return () => unsubscribeAuth();
   }, []);
 
-  // Sync scores based on user authentication state
+  // Sync scores based on auth state
   useEffect(() => {
     if (user) {
-      // Authenticated User: sync from private Firestore subcollection
       setLoading(true);
       const scoresRef = collection(db, 'users', user.uid, 'scores');
       const q = query(scoresRef, orderBy('date', 'desc'));
@@ -81,14 +128,16 @@ export default function App() {
           setError(null);
         },
         (err) => {
-          console.warn('Firestore subscription error, falling back to local API:', err);
+          console.warn(
+            'Firestore subscription error, falling back to local API:',
+            err
+          );
           loadLocalApiData();
         }
       );
 
       return () => unsubscribeScores();
     } else {
-      // Guest / Not logged in: load from local Express backend
       loadLocalApiData();
     }
   }, [user?.uid]);
@@ -110,6 +159,28 @@ export default function App() {
     }
   };
 
+  const handleChangeEducationLevel = async (newLevel: string) => {
+    setGuestLevel(newLevel);
+    try {
+      localStorage.setItem(GUEST_LEVEL_KEY, newLevel);
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (user) {
+      setUser((prev) => (prev ? { ...prev, educationLevel: newLevel } : prev));
+      try {
+        await setDoc(
+          doc(db, 'users', user.uid),
+          { educationLevel: newLevel },
+          { merge: true }
+        );
+      } catch (err) {
+        console.warn('Could not update education level in Firestore:', err);
+      }
+    }
+  };
+
   const handleScoreSubmitted = async (payload: {
     subject: string;
     topic: string;
@@ -117,7 +188,8 @@ export default function App() {
     total: number;
   }) => {
     const percentage = Math.round((payload.score / payload.total) * 100);
-    const scoreId = 'rec-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+    const scoreId =
+      'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const newEntry: ScoreEntry = {
       id: scoreId,
       userId: user?.uid,
@@ -130,10 +202,8 @@ export default function App() {
     };
 
     if (user) {
-      // Save directly to user's Firestore cloud collection
       await setDoc(doc(db, 'users', user.uid, 'scores', scoreId), newEntry);
     } else {
-      // Guest: persist to local Express server
       const res = await fetch('/api/scores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -253,6 +323,16 @@ export default function App() {
     }
   };
 
+  const handleEnterApp = () => {
+    setShowLanding(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoHome = () => {
+    setShowLanding(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleOpenScoreForm = () => {
     const el = document.getElementById('score-form-section');
     if (el) {
@@ -267,82 +347,162 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
+  const handleAuthComplete = (levelFromSignup?: string) => {
+    if (levelFromSignup) {
+      setGuestLevel(levelFromSignup);
+      setUser((prev) =>
+        prev ? { ...prev, educationLevel: levelFromSignup } : prev
+      );
+    }
+    setShowLanding(false);
+  };
+
   const handleSignOut = async () => {
     await signOut(auth);
   };
 
-  const handleOpenGeminiModal = (subject = '', topic = '', mode: 'guide' | 'test' = 'guide') => {
+  const handleOpenGeminiModal = (
+    subject = '',
+    topic = '',
+    mode: 'guide' | 'test' = 'guide'
+  ) => {
     setGeminiModalSubject(subject);
     setGeminiModalTopic(topic);
+    setGeminiModalMode(mode);
     setGeminiModalOpen(true);
   };
 
+  if (showLanding) {
+    return (
+      <>
+        {showSplash && <LoadingScreen onDone={handleSplashDone} />}
+        <LandingPage
+          onEnterApp={handleEnterApp}
+          onOpenAuth={handleOpenAuth}
+          user={user}
+          theme={theme}
+          setTheme={setTheme}
+          resolvedTheme={resolvedTheme}
+        />
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          initialMode={authMode}
+          defaultEducationLevel={activeEducationLevel}
+          onAuthComplete={handleAuthComplete}
+        />
+      </>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f7fb] text-[#202b45]">
-      {/* Top Navigation */}
+    <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text)] transition-colors duration-200">
       <Header
+        onGoHome={handleGoHome}
         onOpenScoreForm={handleOpenScoreForm}
-        onOpenAiModal={() => handleOpenGeminiModal()}
+        onOpenAiModal={() => handleOpenGeminiModal('', '', 'guide')}
         user={user}
         onOpenAuth={handleOpenAuth}
         onSignOut={handleSignOut}
+        theme={theme}
+        setTheme={setTheme}
+        resolvedTheme={resolvedTheme}
       />
 
-      {/* Guest Mode Banner if not logged in */}
-      {!user && (
-        <div className="bg-[#edf2ff] border-b border-[#d0dcfa] px-4 py-2.5">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-[#202b45] gap-2">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-[#4169e1]">👤 Guest Mode:</span>
-              <span>Create an Acadastra account to save your practice history and sync AI study guides across devices.</span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
+      {/* Context bar: Guest notice + Active Grade Level control */}
+      <div className="bg-[var(--primary-light)] border-b border-[var(--border)] px-4 sm:px-6 py-2.5 transition-colors">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          {!user ? (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--text)]">
+              <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary)]">
+                <UserIcon className="w-3.5 h-3.5" />
+                Guest Mode
+              </span>
+              <span className="text-[var(--muted)]">
+                Sign up to save scores across devices and lock in your grade level.
+              </span>
               <button
+                type="button"
                 onClick={() => handleOpenAuth('signup')}
-                className="font-bold text-[#4169e1] hover:underline cursor-pointer"
+                className="font-semibold text-[var(--primary)] hover:underline cursor-pointer"
               >
-                Create Account →
+                Create Account
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          ) : (
+            <div className="flex items-center gap-2 text-[var(--muted)]">
+              <span className="font-medium text-[var(--text)]">
+                {user.displayName || user.email}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Cloud sync active</span>
+            </div>
+          )}
 
-      {/* Main Acadastra Content */}
+          <label className="flex items-center gap-2 text-[var(--muted)] shrink-0">
+            <GraduationCap className="w-3.5 h-3.5 text-[var(--primary)]" />
+            <span className="font-medium">AI Level:</span>
+            <select
+              value={activeEducationLevel}
+              onChange={(e) => handleChangeEducationLevel(e.target.value)}
+              aria-label="Grade or educational level"
+              className="text-xs font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25 cursor-pointer"
+            >
+              {EDUCATION_LEVEL_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.levels.map((level) => (
+                    <option key={level} value={level}>
+                      {level}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {/* Main Workspace */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {error && (
-          <div className="mb-6 p-4 bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] rounded-xl text-xs flex items-center justify-between">
+          <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 rounded-xl text-xs flex items-center justify-between gap-4">
             <span>{error}</span>
             <button
+              type="button"
               onClick={loadLocalApiData}
-              className="font-bold underline ml-4 cursor-pointer"
+              className="font-semibold underline cursor-pointer shrink-0"
             >
-              Retry Connection
+              Retry
             </button>
           </div>
         )}
 
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-center">
-            <div className="w-8 h-8 border-3 border-[#4169e1] border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-sm font-semibold text-[#202b45]">
-              Loading Acadastra...
+            <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin mb-3" />
+            <p className="text-sm font-semibold text-[var(--text)]">
+              Loading Acadastra…
             </p>
-            <p className="text-xs text-[#68738a] mt-1">
-              {user ? `Syncing ${user.displayName || user.email}'s cloud records` : 'Initializing academic records'}
+            <p className="text-xs text-[var(--muted)] mt-1">
+              {user
+                ? `Syncing ${user.displayName || user.email}'s progress`
+                : 'Loading academic records'}
             </p>
           </div>
         ) : (
           <div className="space-y-6">
             <AcademicOverview scores={scores} history={history} />
             <ScoreForm
+              educationLevel={activeEducationLevel}
               onScoreSubmitted={handleScoreSubmitted}
               onSeedDemo={handleSeedDemo}
               onClearAll={handleClearAll}
+              onOpenGeminiModal={handleOpenGeminiModal}
             />
             <PerformanceTrendChart scores={scores} />
             <StudyGuide
               history={history}
+              educationLevel={activeEducationLevel}
               onOpenGeminiModal={handleOpenGeminiModal}
             />
             <PracticeHistory
@@ -353,32 +513,44 @@ export default function App() {
         )}
       </main>
 
-      {/* Auth Modal */}
       <AuthModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         initialMode={authMode}
+        defaultEducationLevel={activeEducationLevel}
+        onAuthComplete={handleAuthComplete}
       />
 
-      {/* Gemini AI Study Guide & Practice Test Modal */}
       <GeminiStudyModal
         isOpen={geminiModalOpen}
         onClose={() => setGeminiModalOpen(false)}
         history={history}
+        educationLevel={activeEducationLevel}
+        onChangeEducationLevel={handleChangeEducationLevel}
         defaultSubject={geminiModalSubject}
         defaultTopic={geminiModalTopic}
+        defaultMode={geminiModalMode}
         onRecordQuizScore={handleScoreSubmitted}
       />
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-[#e2e7f0] py-6 text-center text-xs text-[#68738a]">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span className="font-medium">
-            Acadastra · Every improvement starts with a step.
-          </span>
-          <span className="text-[11px] text-[#94a3b8]">
-            Integrated with Firebase Cloud Auth & Google Gemini AI Studio
-          </span>
+      <footer className="bg-[var(--surface)] border-t border-[var(--border)] py-6 text-xs text-[var(--muted)] transition-colors">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <span className="font-medium text-[var(--text)]">
+              Acadastra
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
+              ·
+            </span>
+            <CreatorCredit />
+          </div>
+          <button
+            type="button"
+            onClick={handleGoHome}
+            className="hover:text-[var(--text)] transition-colors cursor-pointer"
+          >
+            Back to Front Page
+          </button>
         </div>
       </footer>
     </div>

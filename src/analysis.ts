@@ -72,7 +72,9 @@ export function analyzeHistory(scores: ScoreEntry[]): TopicHistory[] {
   }
 
   return Object.values(groups).map((group) => {
-    const attempts = group.attempts;
+    const attempts = [...group.attempts].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
     const latest = attempts[attempts.length - 1];
 
     const average = Math.round(

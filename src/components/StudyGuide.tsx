@@ -1,26 +1,41 @@
 import React, { useState } from 'react';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 import { TopicHistory } from '../types.ts';
 
 interface StudyGuideProps {
   history: TopicHistory[];
-  onOpenGeminiModal?: (subject?: string, topic?: string, mode?: 'guide' | 'test') => void;
+  educationLevel: string;
+  onOpenGeminiModal?: (
+    subject?: string,
+    topic?: string,
+    mode?: 'guide' | 'test'
+  ) => void;
 }
 
 export const StudyGuide: React.FC<StudyGuideProps> = ({
   history,
+  educationLevel,
   onOpenGeminiModal,
 }) => {
   const [activeDrillTopic, setActiveDrillTopic] = useState<string | null>(null);
   const [drills, setDrills] = useState<Record<string, any[]>>({});
+  const [drillLevelCache, setDrillLevelCache] = useState<Record<string, string>>(
+    {}
+  );
   const [loadingDrill, setLoadingDrill] = useState<string | null>(null);
   const [revealedSolutions, setRevealedSolutions] = useState<
     Record<string, boolean>
   >({});
 
-  // Sort by urgency: lowest recent score first (highest priority)
-  const sortedHistory = [...history].sort((a, b) => {
-    return a.latest - b.latest;
-  });
+  // Lowest recent score first (highest priority)
+  const sortedHistory = [...history].sort((a, b) => a.latest - b.latest);
 
   const fetchDrill = async (
     subject: string,
@@ -36,7 +51,7 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
 
     setActiveDrillTopic(key);
 
-    if (drills[key]) {
+    if (drills[key] && drillLevelCache[key] === educationLevel) {
       return;
     }
 
@@ -45,12 +60,13 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
       const res = await fetch('/api/ai-drill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject, topic, priority }),
+        body: JSON.stringify({ subject, topic, priority, educationLevel }),
       });
 
       if (res.ok) {
         const data = await res.json();
         setDrills((prev) => ({ ...prev, [key]: data.drills || [] }));
+        setDrillLevelCache((prev) => ({ ...prev, [key]: educationLevel }));
       }
     } catch (err) {
       console.error('Failed to fetch drills:', err);
@@ -66,165 +82,195 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
     }));
   };
 
+  const renderTrend = (trend: TopicHistory['trend']) => {
+    switch (trend) {
+      case 'Improving':
+        return (
+          <span className="inline-flex items-center gap-1 font-medium text-[var(--success)]">
+            <ArrowUpRight className="w-3.5 h-3.5" />
+            Improving
+          </span>
+        );
+      case 'Declining':
+        return (
+          <span className="inline-flex items-center gap-1 font-medium text-[var(--danger)]">
+            <ArrowDownRight className="w-3.5 h-3.5" />
+            Declining
+          </span>
+        );
+      case 'Steady':
+        return (
+          <span className="inline-flex items-center gap-1 font-medium text-[var(--primary)]">
+            <ArrowRight className="w-3.5 h-3.5" />
+            Steady
+          </span>
+        );
+      default:
+        return (
+          <span className="font-medium text-[var(--primary)]">
+            First attempt
+          </span>
+        );
+    }
+  };
+
   return (
-    <section id="guide-section" className="bg-white border border-[#e2e7f0] rounded-xl p-6 shadow-xs mb-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#e2e7f0] mb-4 gap-3">
+    <section
+      id="guide-section"
+      className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 transition-colors"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[var(--border)] mb-5 gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#202b45] flex items-center gap-2">
-            Personalized Study Guide & AI Mentor
+          <h2 className="text-lg font-bold text-[var(--text)]">
+            Personalized Study Guide
           </h2>
-          <p className="text-xs text-[#68738a] mt-0.5">
-            Rule-based prescriptive actions prioritized by urgency, with on-demand Gemini AI generators
+          <p className="text-xs text-[var(--muted)] mt-0.5">
+            Prioritized topics tuned for <span className="font-medium text-[var(--text)]">{educationLevel}</span>, with on-demand AI guides and drills
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 text-xs shrink-0">
+          <span className="text-[var(--muted)] tabular-nums">
+            {sortedHistory.length} active {sortedHistory.length === 1 ? 'topic' : 'topics'}
+          </span>
           {onOpenGeminiModal && (
             <button
-              onClick={() => onOpenGeminiModal()}
-              className="px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+              type="button"
+              onClick={() => onOpenGeminiModal('', '', 'guide')}
+              className="px-3 py-1.5 font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <span>✨</span>
-              <span>Gemini AI Studio</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI Studio</span>
             </button>
           )}
-          <span className="text-xs font-medium text-[#68738a] bg-slate-100 px-2 py-1 rounded-md">
-            {sortedHistory.length} Active Tracks
-          </span>
         </div>
       </div>
 
       {sortedHistory.length === 0 ? (
-        <div className="p-8 bg-[#edf2ff] rounded-xl text-center text-[#68738a] text-sm">
-          <p className="font-semibold text-[#202b45] mb-1">No practice records yet.</p>
-          <p className="text-xs mb-3">Record a score or generate an AI practice test to populate your study recommendations.</p>
+        <div className="p-8 bg-[var(--background)] border border-dashed border-[var(--border)] rounded-xl text-center">
+          <p className="font-semibold text-sm text-[var(--text)] mb-1">
+            No practice records yet
+          </p>
+          <p className="text-xs text-[var(--muted)] mb-4">
+            Record a score or launch a practice quiz to populate your study plan.
+          </p>
           {onOpenGeminiModal && (
             <button
-              onClick={() => onOpenGeminiModal()}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#4169e1] rounded-lg hover:bg-[#3457c5] transition-colors cursor-pointer"
+              type="button"
+              onClick={() => onOpenGeminiModal('', '', 'test')}
+              className="px-4 py-2 text-xs font-semibold text-white bg-[var(--primary)] rounded-lg hover:bg-[var(--primary-hover)] transition-colors cursor-pointer inline-flex items-center gap-1.5"
             >
-              ✨ Generate First Practice Quiz with Gemini
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Take First AI Practice Quiz</span>
             </button>
           )}
         </div>
       ) : (
-        <div id="recommendations" className="space-y-4">
+        <div className="space-y-4">
           {sortedHistory.map((item) => {
             const drillKey = `${item.subject}-${item.topic}`;
             const isDrillOpen = activeDrillTopic === drillKey;
             const currentDrills = drills[drillKey] || [];
-
-            // Trend styling
-            const getTrendIcon = (trend: TopicHistory['trend']) => {
-              switch (trend) {
-                case 'Improving':
-                  return '↗ Improving';
-                case 'Declining':
-                  return '↘ Declining';
-                case 'Steady':
-                  return '→ Steady';
-                default:
-                  return '★ First attempt';
-              }
-            };
-
-            const getPriorityColor = (priority: TopicHistory['priority']) => {
-              switch (priority) {
-                case 'High':
-                  return 'text-[#dc2626] font-bold';
-                case 'Medium':
-                  return 'text-[#d97706] font-bold';
-                default:
-                  return 'text-[#16865c] font-bold';
-              }
-            };
+            const priorityColor =
+              item.priority === 'High'
+                ? 'var(--danger)'
+                : item.priority === 'Medium'
+                ? 'var(--warning)'
+                : 'var(--success)';
 
             return (
               <div
                 key={drillKey}
-                className="bg-[#edf2ff] border border-[#d0dcfa] rounded-xl p-5 transition-all"
+                className="bg-[var(--primary-light)] border border-[var(--border)] rounded-xl p-5 transition-colors"
               >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#202b45]">
+                    <h3 className="text-base font-bold text-[var(--text)]">
                       {item.subject}: {item.topic}
                     </h3>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#68738a] mt-1">
-                      <span className="tabular-nums font-semibold text-[#202b45]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)] mt-1 tabular-nums">
+                      <span className="font-semibold text-[var(--text)]">
                         Latest: {item.latest}%
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">Avg: {item.average}%</span>
+                      <span>Avg: {item.average}%</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-medium text-[#4169e1]">
-                        {getTrendIcon(item.trend)}
-                      </span>
+                      {renderTrend(item.trend)}
                       <span aria-hidden="true">·</span>
-                      <span className={getPriorityColor(item.priority)}>
+                      <span
+                        className="font-semibold"
+                        style={{ color: priorityColor }}
+                      >
                         {item.priority} Priority
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{item.attemptCount} attempt{item.attemptCount > 1 ? 's' : ''}</span>
+                      <span>
+                        {item.attemptCount} attempt
+                        {item.attemptCount > 1 ? 's' : ''}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Action group */}
-                  <div className="flex items-center gap-1.5 self-start">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     {onOpenGeminiModal && (
                       <button
-                        onClick={() => onOpenGeminiModal(item.subject, item.topic, 'guide')}
-                        className="px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer shadow-2xs whitespace-nowrap flex items-center gap-1"
-                        title="Generate structured study guide with Gemini"
+                        type="button"
+                        onClick={() =>
+                          onOpenGeminiModal(item.subject, item.topic, 'guide')
+                        }
+                        className="px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)] hover:text-[var(--primary)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
-                        <span>✨</span>
+                        <BookOpen className="w-3.5 h-3.5" />
                         <span>AI Guide</span>
                       </button>
                     )}
 
                     {onOpenGeminiModal && (
                       <button
-                        onClick={() => onOpenGeminiModal(item.subject, item.topic, 'test')}
-                        className="px-2.5 py-1.5 text-xs font-semibold text-[#4169e1] bg-white border border-[#d0dcfa] rounded-lg hover:bg-[#f0f4ff] transition-colors cursor-pointer shadow-2xs whitespace-nowrap flex items-center gap-1"
-                        title="Take practice quiz generated by Gemini"
+                        type="button"
+                        onClick={() =>
+                          onOpenGeminiModal(item.subject, item.topic, 'test')
+                        }
+                        className="px-2.5 py-1.5 text-xs font-semibold text-[var(--primary)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
-                        <span>🎯</span>
+                        <Target className="w-3.5 h-3.5" />
                         <span>AI Quiz</span>
                       </button>
                     )}
 
                     <button
+                      type="button"
                       onClick={() =>
                         fetchDrill(item.subject, item.topic, item.priority)
                       }
-                      className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                      className="px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-subtle)] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      {isDrillOpen ? 'Hide' : 'Quick Drills'}
+                      {isDrillOpen ? 'Hide Drills' : 'Quick Drills'}
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-3 bg-white/80 p-3 rounded-lg border border-[#e2e7f0] text-sm text-[#202b45]">
-                  <span className="font-semibold text-[#4169e1] mr-1.5">
-                    Prescriptive Recommendation:
+                <p className="text-sm text-[var(--text)] leading-relaxed">
+                  <span className="font-semibold text-[var(--primary)] mr-1.5">
+                    Recommended next step:
                   </span>
                   {item.activity}
-                </div>
+                </p>
 
-                {/* Interactive Practice Drill Expansion */}
                 {isDrillOpen && (
-                  <div className="mt-4 pt-4 border-t border-[#d0dcfa]/70">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-xs font-bold text-[#202b45] uppercase tracking-wider">
-                        Targeted Practice Drill for {item.topic}
+                  <div className="mt-4 pt-4 border-t border-[var(--border)]">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                      <h4 className="text-xs font-bold text-[var(--text)]">
+                        Practice Drill for {item.topic}
                       </h4>
-                      <span className="text-xs text-[#68738a]">
-                        Interactive AI reinforcement questions
+                      <span className="text-[11px] text-[var(--muted)]">
+                        Calibrated for {educationLevel}
                       </span>
                     </div>
 
                     {loadingDrill === drillKey ? (
-                      <div className="py-6 text-center text-xs text-[#68738a] flex items-center justify-center gap-2">
-                        <div className="w-4 h-4 border-2 border-[#4169e1] border-t-transparent rounded-full animate-spin" />
-                        Generating targeted practice drills...
+                      <div className="py-6 text-center text-xs text-[var(--muted)] flex items-center justify-center gap-2">
+                        <div className="w-4 h-4 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+                        <span>Generating targeted drills…</span>
                       </div>
                     ) : (
                       <div className="space-y-3">
@@ -235,42 +281,40 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
                           return (
                             <div
                               key={dIdx}
-                              className="bg-white rounded-lg p-3.5 border border-[#e2e7f0] text-xs shadow-2xs"
+                              className="bg-[var(--surface)] rounded-lg p-4 border border-[var(--border)] text-xs"
                             >
                               <div className="flex items-baseline justify-between mb-1.5">
-                                <span className="font-bold text-[#202b45]">
-                                  Question {dIdx + 1} ({drill.difficulty})
-                                </span>
-                                <span className="text-[#68738a]">
-                                  Drill Item
+                                <span className="font-semibold text-[var(--text)]">
+                                  Question {dIdx + 1} · {drill.difficulty}
                                 </span>
                               </div>
-                              <p className="text-[#202b45] font-medium mb-2 leading-relaxed">
+                              <p className="text-[var(--text)] font-medium mb-2.5 leading-relaxed">
                                 {drill.question}
                               </p>
 
-                              <div className="bg-[#f8fafc] p-2.5 rounded border border-[#edf2f7] mb-2.5 text-[#68738a]">
-                                <strong className="text-[#202b45] mr-1">
+                              <div className="bg-[var(--background)] p-2.5 rounded-md border border-[var(--border)] mb-2.5 text-[var(--muted)]">
+                                <strong className="text-[var(--text)] mr-1">
                                   Hint:
                                 </strong>
                                 {drill.hint}
                               </div>
 
                               <button
+                                type="button"
                                 onClick={() => toggleSolution(solKey)}
-                                className="text-xs font-semibold text-[#4169e1] hover:underline cursor-pointer block"
+                                className="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                               >
-                                {isSolRevealed
-                                  ? 'Hide Explanation & Solution'
-                                  : 'Reveal Solution'}
+                                {isSolRevealed ? 'Hide Solution' : 'Reveal Solution'}
                               </button>
 
                               {isSolRevealed && (
-                                <div className="mt-2.5 p-2.5 bg-[#f0fdf4] border border-[#bbf7d0] rounded text-[#166534]">
-                                  <strong className="block mb-0.5">
-                                    Solution & Validation:
+                                <div className="mt-2.5 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-lg text-emerald-900 dark:text-emerald-200">
+                                  <strong className="block mb-1">
+                                    Step-by-step solution:
                                   </strong>
-                                  {drill.solution}
+                                  <span className="whitespace-pre-line leading-relaxed">
+                                    {drill.solution}
+                                  </span>
                                 </div>
                               )}
                             </div>

@@ -11,25 +11,26 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  // Extract unique subjects
   const subjects = Array.from(new Set(scores.map((s) => s.subject)));
 
-  // Filter scores
+  // Always sort chronologically (oldest -> newest) regardless of source ordering
+  const chronological = [...scores].sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
+
   const filteredScores =
     selectedSubject === 'all'
-      ? scores
-      : scores.filter((s) => s.subject === selectedSubject);
+      ? chronological
+      : chronological.filter((s) => s.subject === selectedSubject);
 
-  // Show up to the last 12 entries
   const displayScores = filteredScores.slice(-12);
 
   const width = 800;
   const height = 260;
-  const padding = { top: 20, right: 30, bottom: 40, left: 45 };
+  const padding = { top: 24, right: 32, bottom: 44, left: 48 };
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
 
-  // Coordinate mappers
   const getY = (val: number) => {
     const clamped = Math.max(0, Math.min(100, val));
     return padding.top + innerHeight - (clamped / 100) * innerHeight;
@@ -42,7 +43,6 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
     return padding.left + (index / (displayScores.length - 1)) * innerWidth;
   };
 
-  // Generate SVG path for line and area
   let linePath = '';
   let areaPath = '';
 
@@ -54,7 +54,6 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
 
     linePath = points.reduce((acc, pt, i) => {
       if (i === 0) return `M ${pt.x} ${pt.y}`;
-      // Smooth curve with simple cubic bezier
       const prev = points[i - 1];
       const cx = (prev.x + pt.x) / 2;
       return `${acc} C ${cx} ${prev.y}, ${cx} ${pt.y}, ${pt.x} ${pt.y}`;
@@ -66,26 +65,32 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
   }
 
   return (
-    <section id="trends-section" className="bg-white border border-[#e2e7f0] rounded-xl p-6 shadow-xs mb-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#e2e7f0] mb-4 gap-3">
+    <section
+      id="trends-section"
+      className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 transition-colors"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[var(--border)] mb-5 gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#202b45]">
+          <h2 className="text-lg font-bold text-[var(--text)]">
             Performance Trend
           </h2>
-          <p className="text-xs text-[#68738a] mt-0.5">
-            Chronological practice test results with 60% and 80% mastery thresholds
+          <p className="text-xs text-[var(--muted)] mt-0.5">
+            Chronological scores with 60% review and 80% mastery benchmarks
           </p>
         </div>
 
-        {/* Filter buttons */}
         {subjects.length > 1 && (
-          <div className="flex items-center gap-1.5 p-1 bg-[#f5f7fb] rounded-lg overflow-x-auto max-w-full">
+          <div className="flex items-center gap-1 p-1 bg-[var(--background)] border border-[var(--border)] rounded-lg overflow-x-auto max-w-full">
             <button
-              onClick={() => setSelectedSubject('all')}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              type="button"
+              onClick={() => {
+                setSelectedSubject('all');
+                setHoveredIndex(null);
+              }}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedSubject === 'all'
-                  ? 'bg-white text-[#4169e1] shadow-xs'
-                  : 'text-[#68738a] hover:text-[#202b45]'
+                  ? 'bg-[var(--surface)] text-[var(--primary)] shadow-2xs'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               All Subjects
@@ -93,11 +98,15 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
             {subjects.map((sub) => (
               <button
                 key={sub}
-                onClick={() => setSelectedSubject(sub)}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                type="button"
+                onClick={() => {
+                  setSelectedSubject(sub);
+                  setHoveredIndex(null);
+                }}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedSubject === sub
-                    ? 'bg-white text-[#4169e1] shadow-xs'
-                    : 'text-[#68738a] hover:text-[#202b45]'
+                    ? 'bg-[var(--surface)] text-[var(--primary)] shadow-2xs'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
                 }`}
               >
                 {sub}
@@ -108,32 +117,29 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
       </div>
 
       {displayScores.length === 0 ? (
-        <div className="h-48 flex flex-col items-center justify-center text-center text-[#68738a] bg-[#f8fafc] rounded-lg border border-dashed border-[#e2e7f0]">
-          <p className="text-sm font-medium">No score entries recorded yet</p>
+        <div className="h-48 flex flex-col items-center justify-center text-center text-[var(--muted)] bg-[var(--background)] rounded-lg border border-dashed border-[var(--border)] px-4">
+          <p className="text-sm font-medium text-[var(--text)]">
+            No score entries recorded yet
+          </p>
           <p className="text-xs mt-1">
-            Submit your first score above to see your progress chart.
+            Submit your first score above to see your progress curve.
           </p>
         </div>
       ) : (
         <div className="relative w-full overflow-x-auto">
           <svg
             viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-auto min-w-[500px]"
+            className="w-full h-auto min-w-[520px]"
+            role="img"
+            aria-label="Line chart of chronological practice scores"
           >
             <defs>
-              <linearGradient
-                id="areaGradient"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop offset="0%" stopColor="#4169e1" stopOpacity="0.25" />
-                <stop offset="100%" stopColor="#edf2ff" stopOpacity="0.02" />
+              <linearGradient id="acadastraAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.28 }} />
+                <stop offset="100%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.0 }} />
               </linearGradient>
             </defs>
 
-            {/* Horizontal Grid lines */}
             {[0, 20, 40, 60, 80, 100].map((val) => {
               const y = getY(val);
               const isThreshold = val === 60 || val === 80;
@@ -144,22 +150,24 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
                     y1={y}
                     x2={width - padding.right}
                     y2={y}
-                    stroke={
-                      val === 80
-                        ? '#16865c'
-                        : val === 60
-                        ? '#d97706'
-                        : '#e2e7f0'
-                    }
-                    strokeWidth={isThreshold ? 1 : 0.75}
-                    strokeDasharray={isThreshold ? '4,4' : undefined}
-                    opacity={isThreshold ? 0.6 : 0.8}
+                    style={{
+                      stroke:
+                        val === 80
+                          ? 'var(--success)'
+                          : val === 60
+                          ? 'var(--warning)'
+                          : 'var(--border)',
+                    }}
+                    strokeWidth={isThreshold ? 1.1 : 0.8}
+                    strokeDasharray={isThreshold ? '5,5' : undefined}
+                    opacity={isThreshold ? 0.8 : 0.7}
                   />
                   <text
-                    x={padding.left - 8}
+                    x={padding.left - 10}
                     y={y + 4}
                     textAnchor="end"
-                    className="text-[10px] font-mono fill-[#68738a] tabular-nums"
+                    className="text-[11px] font-mono tabular-nums"
+                    style={{ fill: 'var(--muted)' }}
                   >
                     {val}%
                   </text>
@@ -167,46 +175,50 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
               );
             })}
 
-            {/* Threshold Labels */}
             <text
               x={width - padding.right}
-              y={getY(80) - 5}
+              y={getY(80) - 6}
               textAnchor="end"
-              className="text-[10px] font-medium fill-[#16865c]"
+              className="text-[10px] font-semibold"
+              style={{ fill: 'var(--success)' }}
             >
               Mastery (80%)
             </text>
             <text
               x={width - padding.right}
-              y={getY(60) - 5}
+              y={getY(60) - 6}
               textAnchor="end"
-              className="text-[10px] font-medium fill-[#d97706]"
+              className="text-[10px] font-semibold"
+              style={{ fill: 'var(--warning)' }}
             >
               Review (60%)
             </text>
 
-            {/* Filled Area */}
             {displayScores.length > 1 && (
-              <path d={areaPath} fill="url(#areaGradient)" />
+              <path d={areaPath} fill="url(#acadastraAreaGrad)" />
             )}
 
-            {/* Line */}
             {displayScores.length > 1 && (
               <path
                 d={linePath}
                 fill="none"
-                stroke="#4169e1"
+                style={{ stroke: 'var(--primary)' }}
                 strokeWidth={2.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             )}
 
-            {/* Data points */}
             {displayScores.map((item, idx) => {
               const cx = getX(idx);
               const cy = getY(item.percentage);
               const isHovered = hoveredIndex === idx;
+              const pointColor =
+                item.percentage >= 80
+                  ? 'var(--success)'
+                  : item.percentage >= 60
+                  ? 'var(--primary)'
+                  : 'var(--danger)';
 
               return (
                 <g
@@ -218,29 +230,28 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={isHovered ? 6 : 4}
-                    fill={item.percentage >= 80 ? '#16865c' : item.percentage >= 60 ? '#4169e1' : '#dc2626'}
-                    stroke="#ffffff"
+                    r={isHovered ? 6.5 : 4.5}
+                    style={{ fill: pointColor, stroke: 'var(--surface)' }}
                     strokeWidth={2}
-                    className="transition-all duration-150"
                   />
-
-                  {/* X-axis labels */}
                   <text
                     x={cx}
                     y={height - padding.bottom + 18}
                     textAnchor="middle"
-                    className="text-[10px] fill-[#68738a] max-w-[80px]"
+                    className="text-[10px]"
+                    style={{ fill: 'var(--muted)' }}
                   >
                     {item.topic.length > 12
-                      ? `${item.topic.slice(0, 10)}...`
+                      ? `${item.topic.slice(0, 10)}…`
                       : item.topic}
                   </text>
                   <text
                     x={cx}
-                    y={height - padding.bottom + 30}
+                    y={height - padding.bottom + 32}
                     textAnchor="middle"
-                    className="text-[9px] fill-[#94a3b8] font-mono"
+                    className="text-[9px] font-mono tabular-nums"
+                    style={{ fill: 'var(--muted)' }}
+                    opacity={0.8}
                   >
                     #{idx + 1}
                   </text>
@@ -249,11 +260,10 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
             })}
           </svg>
 
-          {/* Interactive Tooltip Callout */}
           {hoveredIndex !== null && displayScores[hoveredIndex] && (
-            <div className="mt-3 p-3 bg-[#edf2ff] border border-[#d0dcfa] rounded-lg text-xs text-[#202b45] flex flex-wrap items-center justify-between gap-3 animate-fadeIn">
+            <div className="mt-3 p-3.5 bg-[var(--primary-light)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span className="font-bold text-[#4169e1]">
+                <span className="font-semibold text-[var(--primary)]">
                   Attempt #{hoveredIndex + 1}:
                 </span>{' '}
                 <span className="font-semibold">
@@ -261,20 +271,22 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
                   {displayScores[hoveredIndex].topic}
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="tabular-nums font-mono font-bold">
+              <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                <span className="font-mono font-semibold">
                   {displayScores[hoveredIndex].score} /{' '}
                   {displayScores[hoveredIndex].total} (
                   {displayScores[hoveredIndex].percentage}%)
                 </span>
                 <span
-                  className={`font-semibold ${
-                    displayScores[hoveredIndex].percentage >= 80
-                      ? 'text-[#16865c]'
-                      : displayScores[hoveredIndex].percentage >= 60
-                      ? 'text-[#4169e1]'
-                      : 'text-[#dc2626]'
-                  }`}
+                  className="font-semibold"
+                  style={{
+                    color:
+                      displayScores[hoveredIndex].percentage >= 80
+                        ? 'var(--success)'
+                        : displayScores[hoveredIndex].percentage >= 60
+                        ? 'var(--primary)'
+                        : 'var(--danger)',
+                  }}
                 >
                   {displayScores[hoveredIndex].percentage >= 80
                     ? 'Good Progress'
@@ -282,7 +294,7 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
                     ? 'Making Progress'
                     : 'Needs Review'}
                 </span>
-                <span className="text-[#68738a]">
+                <span className="text-[var(--muted)]">
                   {new Date(
                     displayScores[hoveredIndex].date
                   ).toLocaleDateString()}

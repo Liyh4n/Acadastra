@@ -8,6 +8,7 @@
         "id": { "type": "string", "description": "The Firebase Auth user UID" },
         "email": { "type": "string", "description": "User email address" },
         "displayName": { "type": "string", "description": "User full name or student nickname" },
+        "educationLevel": { "type": "string", "description": "Student grade or college level (Grade 1 through 4th Year College)" },
         "createdAt": { "type": "string", "description": "ISO timestamp of account creation" }
       },
       "required": ["id", "email", "createdAt"]

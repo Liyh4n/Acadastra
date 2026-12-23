@@ -1,0 +1,107 @@
+[
+  {
+    "id": "chk-1",
+    "role": "UI/UX Designer",
+    "task": "Design accessible academic color scheme & visual tokens",
+    "completed": true,
+    "deliverable": "Tailwind tokens with high-contrast semantics"
+  },
+  {
+    "id": "chk-2",
+    "role": "UI/UX Designer",
+    "task": "Create responsive camera scanner & image preview layout",
+    "completed": true,
+    "deliverable": "Scanner dropzone, preview badges & diagnostic card"
+  },
+  {
+    "id": "chk-3",
+    "role": "UI/UX Designer",
+    "task": "Design interactive AI Study Guide & Practice Test modals",
+    "completed": true,
+    "deliverable": "GeminiStudyModal & AuthModal dialog flows"
+  },
+  {
+    "id": "chk-4",
+    "role": "Frontend Developer",
+    "task": "Build client-side camera capture & base64 image pipeline",
+    "completed": true,
+    "deliverable": "File input handler with mobile environment capture"
+  },
+  {
+    "id": "chk-5",
+    "role": "Frontend Developer",
+    "task": "Auto-populate score form & error pattern badges from scan",
+    "completed": true,
+    "deliverable": "Form state synchronization & auto-fill hooks"
+  },
+  {
+    "id": "chk-6",
+    "role": "Frontend Developer",
+    "task": "Connect real-time Firestore sync and Auth state listeners",
+    "completed": true,
+    "deliverable": "onSnapshot() & onAuthStateChanged() integration"
+  },
+  {
+    "id": "chk-7",
+    "role": "Backend Developer",
+    "task": "Build POST /api/ai/scan-activity multimodal vision endpoint",
+    "completed": true,
+    "deliverable": "Express image proxy with 10MB payload support"
+  },
+  {
+    "id": "chk-8",
+    "role": "Backend Developer",
+    "task": "Implement Firestore security rules & dual-port Cloud Run listener",
+    "completed": true,
+    "deliverable": "firestore.rules deployment & server.ts 3000/8080 handler"
+  },
+  {
+    "id": "chk-9",
+    "role": "Backend Developer",
+    "task": "Deploy AI timeout resiliency with instant sample judge demos",
+    "completed": true,
+    "deliverable": "generateWithTimeout() & instant mock payloads"
+  },
+  {
+    "id": "chk-10",
+    "role": "Researcher / AI Designer",
+    "task": "Engineer Gemini 3.8 Flash Vision prompt for OCR & rubric extraction",
+    "completed": true,
+    "deliverable": "Multimodal vision schema detecting subject, score & errors"
+  },
+  {
+    "id": "chk-11",
+    "role": "Researcher / AI Designer",
+    "task": "Develop 3-tier pedagogical drill framework with real equations",
+    "completed": true,
+    "deliverable": "curatedContent.ts with foundational, intermediate & challenge tiers"
+  },
+  {
+    "id": "chk-12",
+    "role": "Researcher / AI Designer",
+    "task": "Formulate mastery thresholds (<60%, 60-79%, >=80%) and trend vectors",
+    "completed": true,
+    "deliverable": "analysis.ts mathematical evaluation engine"
+  },
+  {
+    "id": "chk-13",
+    "role": "Diagram Creator",
+    "task": "Map multimodal image scanning & Gemini vision sequence flow",
+    "completed": true,
+    "deliverable": "Camera-to-Cloud Run data pipeline flowchart"
+  },
+  {
+    "id": "chk-14",
+    "role": "Diagram Creator",
+    "task": "Design full-stack system architecture diagram (Web, Express, Firestore, AI)",
+    "completed": true,
+    "deliverable": "System block diagram & component topology"
+  },
+  {
+    "id": "chk-15",
+    "role": "Diagram Creator",
+    "task": "Build responsive SVG Performance Trend Chart with benchmark lines",
+    "completed": true,
+    "deliverable": "Interactive SVG chart with 60% & 80% threshold guides"
+  }
+]

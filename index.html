@@ -4,16 +4,38 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Acadastra</title>
-    <meta name="description" content="An academic improvement guidance platform and hackathon system with performance trend tracking, explainable AI study recommendations, and team architecture docs." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Cpath d='M20 14.5C17.4 12.2 13.6 11.4 9.5 11.8L8.5 11.9V17.4C12.8 17.1 16.9 17.6 20 19.6C23.1 17.6 27.2 17.1 31.5 17.4V11.9L30.5 11.8C26.4 11.4 22.6 12.2 20 14.5Z' fill='%23edf2ff' stroke='%234169e1' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M20 14.5V19.6' stroke='%234169e1' stroke-width='1.8' stroke-linecap='round'/%3E%3Crect x='8' y='21.2' width='23' height='4.4' rx='1.5' fill='%234169e1'/%3E%3Crect x='6.5' y='26.4' width='26' height='4.4' rx='1.5' fill='%234169e1' opacity='0.8'/%3E%3Crect x='5' y='31.6' width='29' height='4.6' rx='1.6' fill='%234169e1' opacity='0.62'/%3E%3C/svg%3E" />
+    <meta name="description" content="Turn your practice scores into a clear, data-backed study plan tailored to your grade level from Grade 1 to 4th Year College." />
     <meta property="og:title" content="Acadastra" />
-    <meta property="og:description" content="An academic improvement guidance platform and hackathon system with performance trend tracking, explainable AI study recommendations, and team architecture docs." />
+    <meta property="og:description" content="Turn your practice scores into a clear, data-backed study plan tailored to your grade level from Grade 1 to 4th Year College." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('acadastra_theme') || 'auto';
+          var isDark =
+            saved === 'dark' ||
+            (saved === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          if (isDark) {
+            root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#0b1120');
+          } else {
+            root.classList.remove('dark');
+            root.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#f5f7fb] text-[#202b45] antialiased">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

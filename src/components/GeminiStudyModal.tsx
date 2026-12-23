@@ -113,8 +113,8 @@ export const GeminiStudyModal: React.FC<GeminiStudyModalProps> = ({
         }),
       });
 
-      if (!res.ok) throw new Error('Could not generate study guide.');
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not generate study guide.');
       setStudyGuide(data.guide);
     } catch (err: any) {
       setError(err.message || 'Failed to generate study guide.');
@@ -150,8 +150,8 @@ export const GeminiStudyModal: React.FC<GeminiStudyModalProps> = ({
         }),
       });
 
-      if (!res.ok) throw new Error('Could not generate practice test.');
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not generate practice test.');
       setPracticeTest(data.test);
     } catch (err: any) {
       setError(err.message || 'Failed to generate practice test.');

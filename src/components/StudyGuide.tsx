@@ -30,6 +30,7 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
     {}
   );
   const [loadingDrill, setLoadingDrill] = useState<string | null>(null);
+  const [drillErrors, setDrillErrors] = useState<Record<string, string>>({});
   const [revealedSolutions, setRevealedSolutions] = useState<
     Record<string, boolean>
   >({});
@@ -56,6 +57,11 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
     }
 
     setLoadingDrill(key);
+    setDrillErrors((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
     try {
       const res = await fetch('/api/ai-drill', {
         method: 'POST',
@@ -63,13 +69,21 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
         body: JSON.stringify({ subject, topic, priority, educationLevel }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        setDrills((prev) => ({ ...prev, [key]: data.drills || [] }));
-        setDrillLevelCache((prev) => ({ ...prev, [key]: educationLevel }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDrillErrors((prev) => ({
+          ...prev,
+          [key]: data.error || 'Could not generate practice drills.',
+        }));
+        return;
       }
-    } catch (err) {
-      console.error('Failed to fetch drills:', err);
+      setDrills((prev) => ({ ...prev, [key]: data.drills || [] }));
+      setDrillLevelCache((prev) => ({ ...prev, [key]: educationLevel }));
+    } catch (err: any) {
+      setDrillErrors((prev) => ({
+        ...prev,
+        [key]: err?.message || 'Network error while generating drills.',
+      }));
     } finally {
       setLoadingDrill(null);
     }
@@ -271,6 +285,10 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
                       <div className="py-6 text-center text-xs text-[var(--muted)] flex items-center justify-center gap-2">
                         <div className="w-4 h-4 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
                         <span>Generating targeted drills…</span>
+                      </div>
+                    ) : drillErrors[drillKey] ? (
+                      <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 rounded-lg text-xs">
+                        {drillErrors[drillKey]}
                       </div>
                     ) : (
                       <div className="space-y-3">

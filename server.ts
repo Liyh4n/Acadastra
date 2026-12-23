@@ -7,7 +7,6 @@ import dotenv from 'dotenv';
 import { analyzeScore, analyzeHistory } from './src/analysis.ts';
 import type { ScoreEntry, ChecklistItem } from './src/types.ts';
 import { GoogleGenAI } from '@google/genai';
-import { getCuratedDrills, getCuratedStudyGuide, getCuratedPracticeTest } from './src/curatedContent.ts';
 
 dotenv.config();
 
@@ -408,10 +407,49 @@ app.post('/api/checklist/toggle', (req, res) => {
   }
 });
 
-// Helper to ensure Gemini calls complete swiftly or gracefully fallback to curated real questions
-async function generateWithTimeout(promise: Promise<any>, timeoutMs = 8000): Promise<any> {
+// Shared Gemini client and model configuration
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
+
+function formatGeminiError(err: any): { status: number; message: string } {
+  const rawStatus = Number(err?.status || err?.statusCode || 0);
+  const rawMessage = String(err?.message || 'AI generation failed.');
+  if (rawStatus === 400 || rawStatus === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMessage)) {
+    return {
+      status: rawStatus || 403,
+      message: 'The Gemini API key appears invalid or lacks permission. Please verify GEMINI_API_KEY in Settings > Secrets.',
+    };
+  }
+  if (rawStatus === 429 || /RESOURCE_EXHAUSTED|quota/i.test(rawMessage)) {
+    return {
+      status: 429,
+      message: 'Gemini API quota or rate limit was reached. Please wait a moment and try again.',
+    };
+  }
+  if (/timed out/i.test(rawMessage)) {
+    return {
+      status: 504,
+      message: 'Gemini AI took too long to respond. Please try again.',
+    };
+  }
+  return {
+    status: rawStatus >= 400 && rawStatus < 600 ? rawStatus : 502,
+    message: rawMessage,
+  };
+}
+
+// Helper to ensure Gemini calls complete swiftly
+async function generateWithTimeout<T>(promise: Promise<T>, timeoutMs = 25000): Promise<T> {
   let timer: NodeJS.Timeout;
-  const timeoutPromise = new Promise((_, reject) => {
+  const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('AI generation timed out')), timeoutMs);
   });
   try {
@@ -430,55 +468,65 @@ app.post('/api/ai-drill', async (req, res) => {
     return res.status(400).json({ error: 'Subject and topic are required.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+  }
 
-  if (apiKey) {
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt = `You are Acadastra AI, a versatile academic tutor covering EVERY subject (mathematics, sciences, English, literature, history, geography, social studies, languages, arts, business, computer science, and more).
-Generate an authentic 3-question practice drill calibrated specifically for a **${levelLabel}** student studying:
+  try {
+    const prompt = `Generate an authentic 3-question practice drill calibrated specifically for a ${levelLabel} student studying:
 Subject: "${subject}"
 Topic: "${topic}"
 Current Urgency Priority: "${priority || 'Medium'}".
 Student Level: "${levelLabel}".
 
-CRITICAL INSTRUCTION:
-- Match vocabulary, concepts, depth, and difficulty strictly to a **${levelLabel}** learner.
-- Tailor the format to fit the subject naturally (e.g., real calculations/equations for STEM; passages, grammar, or literary analysis for English/languages; source/event analysis for history/social studies; code/logic problems for computer science; real-world scenarios for business/arts/general subjects).
-- GENERATE REAL, SOLVABLE QUESTIONS (no generic meta-advice like "Write down the definition").
-- Question 1 (Foundational): Tests the core idea at a comfortable ${levelLabel} starting level.
-- Question 2 (Intermediate): A multi-step or applied question appropriate for ${levelLabel} quizzes.
-- Question 3 (Challenge): A higher-order question pushing a ${levelLabel} student toward mastery.
+Instructions:
+- Match vocabulary, concepts, depth, and difficulty strictly to a ${levelLabel} learner.
+- Tailor the format to fit the subject naturally (real calculations/equations for STEM; passages, grammar, or literary analysis for English/languages; source/event analysis for history/social studies; code/logic problems for computer science; real-world scenarios for business/arts/general subjects).
+- Generate real, solvable questions (no generic meta-advice).
+- Question 1 (Foundational): Core idea at a comfortable ${levelLabel} starting level.
+- Question 2 (Intermediate): Multi-step or applied question appropriate for ${levelLabel} quizzes.
+- Question 3 (Challenge): Higher-order question pushing a ${levelLabel} student toward mastery.`;
 
-Format your response as valid JSON array of objects with keys:
-"question": string (specific, real question),
-"hint": string (helpful clue guiding the student's thinking),
-"solution": string (clear step-by-step answer and explanation),
-"difficulty": "Foundational" | "Intermediate" | "Challenge"
+    const interaction = await generateWithTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        system_instruction: 'You are Acadastra AI, a clear, accurate tutor covering every school and college subject. Always return valid JSON matching the requested schema.',
+        input: prompt,
+        generation_config: { thinking_level: 'minimal' },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                question: { type: 'string' },
+                hint: { type: 'string' },
+                solution: { type: 'string' },
+                difficulty: { type: 'string', enum: ['Foundational', 'Intermediate', 'Challenge'] },
+              },
+              required: ['question', 'hint', 'solution', 'difficulty'],
+            },
+          },
+        },
+        store: false,
+      }),
+      25000
+    );
 
-Return ONLY raw JSON array without markdown fences or backticks.`;
-
-      const response = await generateWithTimeout(
-        ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: prompt,
-        }),
-        8000
-      );
-
-      const text = response.text?.trim() || '';
-      const cleanJson = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleanJson);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return res.json({ drills: parsed });
-      }
-    } catch (err) {
-      console.warn('Gemini quick drill generation note, using curated content:', err);
+    const text = interaction.output_text?.trim() || '[]';
+    const parsed = JSON.parse(text);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return res.status(502).json({ error: 'Gemini returned an empty drill response. Please try again.' });
     }
+    return res.json({ drills: parsed });
+  } catch (err) {
+    console.error('Gemini quick drill generation error:', err);
+    const { status, message } = formatGeminiError(err);
+    return res.status(status).json({ error: message });
   }
-
-  // Fallback to level- and subject-aware curated questions
-  res.json({ drills: getCuratedDrills(subject, topic, levelLabel) });
 });
 
 // 10. POST /api/ai/generate-study-guide (Comprehensive academic guide for ANY subject & topic)
@@ -490,122 +538,150 @@ app.post('/api/ai/generate-study-guide', async (req, res) => {
     return res.status(400).json({ error: 'Subject and topic are required.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+  }
 
-  if (apiKey) {
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt = `You are Acadastra AI, an expert tutor covering EVERY academic subject (math, science, English, literature, history, geography, languages, social studies, arts, business, computer science, and more).
-Create a clear, high-impact Student Study Guide tailored specifically for a **${levelLabel}** student:
+  try {
+    const prompt = `Create a clear, high-impact Student Study Guide tailored specifically for a ${levelLabel} student:
 Subject: "${subject}"
 Topic: "${topic}"
 Student Level: "${levelLabel}"
-Student Current Score/Status: "${currentStatus || 'Needs Review'}" (${currentAverage ? currentAverage + '%' : 'untested'}).
+Student Current Status: "${currentStatus || 'Needs Review'}" (${currentAverage ? currentAverage + '%' : 'untested'}).
 
-CRITICAL INSTRUCTION:
-- Match reading level, explanation depth, worked example complexity, and key concepts strictly to a **${levelLabel}** student.
-- Adapt naturally to the subject: use formulas and worked math for STEM; use grammar rules, literary devices, passages, timelines, or concrete examples for humanities, languages, arts, and social studies.
+Instructions:
+- Match reading level, explanation depth, worked example complexity, and key concepts strictly to a ${levelLabel} student.
+- Adapt naturally to the subject: formulas and worked math for STEM; grammar rules, literary devices, passages, timelines, or concrete examples for humanities, languages, arts, and social studies.
 - In "workedExample", provide a real, solvable example with step-by-step walkthrough tailored to ${levelLabel}.
-- In "keyFormulas", list essential rules, formulas, frameworks, or key facts relevant to ${topic} at the ${levelLabel} level.
+- In "keyFormulas", list 3-5 essential rules, formulas, frameworks, or key facts relevant to ${topic} at the ${levelLabel} level.`;
 
-Return ONLY a valid JSON object (no markdown fences, no backticks, raw JSON only) adhering to this schema:
-{
-  "title": "Study Guide: ${topic}",
-  "overview": "A 2-3 sentence overview explaining the core idea and why this topic matters.",
-  "corePrinciples": ["Core concept 1", "Core concept 2", "Core concept 3"],
-  "workedExample": {
-    "problem": "Concrete realistic question or example appropriate for the subject and level",
-    "steps": ["Step 1 walkthrough", "Step 2 walkthrough", "Step 3 conclusion"],
-    "answer": "Final verified answer or takeaway"
-  },
-  "pitfalls": ["Specific common mistake to avoid", "Another common trap and how to fix it"],
-  "keyFormulas": ["Essential rule, formula, date, or framework 1", "Rule/formula/framework 2", "Rule/formula/framework 3"],
-  "examTip": "Practical test-taking advice specifically for this topic"
-}`;
+    const interaction = await generateWithTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        system_instruction: 'You are Acadastra AI, an expert tutor covering every academic subject. Always return valid JSON matching the requested schema.',
+        input: prompt,
+        generation_config: { thinking_level: 'minimal' },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              overview: { type: 'string' },
+              corePrinciples: { type: 'array', items: { type: 'string' } },
+              workedExample: {
+                type: 'object',
+                properties: {
+                  problem: { type: 'string' },
+                  steps: { type: 'array', items: { type: 'string' } },
+                  answer: { type: 'string' },
+                },
+                required: ['problem', 'steps', 'answer'],
+              },
+              pitfalls: { type: 'array', items: { type: 'string' } },
+              keyFormulas: { type: 'array', items: { type: 'string' } },
+              examTip: { type: 'string' },
+            },
+            required: ['title', 'overview', 'corePrinciples', 'workedExample', 'pitfalls', 'keyFormulas', 'examTip'],
+          },
+        },
+        store: false,
+      }),
+      25000
+    );
 
-      const response = await generateWithTimeout(
-        ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: prompt,
-        }),
-        8000
-      );
-
-      const text = response.text?.trim() || '';
-      const cleanJson = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleanJson);
-      return res.json({ guide: parsed });
-    } catch (err) {
-      console.warn('Gemini study guide generation note, using curated content:', err);
+    const text = interaction.output_text?.trim() || '{}';
+    const parsed = JSON.parse(text);
+    if (!parsed?.title || !parsed?.overview) {
+      return res.status(502).json({ error: 'Gemini returned an incomplete study guide. Please try again.' });
     }
+    return res.json({ guide: parsed });
+  } catch (err) {
+    console.error('Gemini study guide generation error:', err);
+    const { status, message } = formatGeminiError(err);
+    return res.status(status).json({ error: message });
   }
-
-  res.json({ guide: getCuratedStudyGuide(subject, topic, levelLabel) });
 });
 
 // 11. POST /api/ai/generate-practice-test (Interactive test for ANY subject & topic)
 app.post('/api/ai/generate-practice-test', async (req, res) => {
   const { subject, topic, questionCount = 4, difficulty = 'Intermediate', educationLevel } = req.body;
   const levelLabel = typeof educationLevel === 'string' && educationLevel.trim() ? educationLevel.trim() : 'Grade 10';
+  const count = Math.min(Math.max(Number(questionCount) || 4, 1), 10);
 
   if (!subject || !topic) {
     return res.status(400).json({ error: 'Subject and topic are required.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+  }
 
-  if (apiKey) {
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt = `You are Acadastra AI, an adaptive assessment specialist covering EVERY subject (math, science, English, history, languages, social studies, arts, business, computer science, and more).
-Generate an interactive ${questionCount}-question practice quiz for a **${levelLabel}** student:
+  try {
+    const prompt = `Generate an interactive ${count}-question multiple-choice practice quiz for a ${levelLabel} student:
 Subject: "${subject}"
 Topic: "${topic}"
 Student Level: "${levelLabel}"
 Target Difficulty within ${levelLabel}: "${difficulty}"
 
-CRITICAL INSTRUCTION:
-- Calibrate every question, vocabulary word, and answer option strictly for a **${levelLabel}** student.
-- Match question style to the subject naturally (equations/problems for STEM, reading/grammar/analysis for languages & humanities, scenarios/dates/concepts for history & social studies).
-- Every question must be concrete, unambiguous, and solvable with one clearly correct answer.
-- Provide clear explanations at a ${levelLabel} reading level.
+Instructions:
+- Calibrate every question, vocabulary word, and answer option strictly for a ${levelLabel} student.
+- Match question style to the subject naturally.
+- Provide exactly 4 answer options per question, with exactly one clearly correct answer (correctIndex 0-3).
+- Give a helpful hint and clear explanation for each question.`;
 
-Return ONLY a valid JSON object (no markdown fences, no backticks, raw JSON only) adhering to this schema:
-{
-  "title": "${subject} Practice Quiz: ${topic}",
-  "difficulty": "${difficulty}",
-  "questions": [
-    {
-      "id": "q1",
-      "question": "Clear concrete question?",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctIndex": 0,
-      "hint": "Helpful conceptual hint",
-      "explanation": "Clear explanation showing why the correct option is right."
+    const interaction = await generateWithTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        system_instruction: 'You are Acadastra AI, an adaptive assessment specialist covering every school and college subject. Always return valid JSON matching the requested schema.',
+        input: prompt,
+        generation_config: { thinking_level: 'minimal' },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              difficulty: { type: 'string' },
+              questions: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    question: { type: 'string' },
+                    options: { type: 'array', items: { type: 'string' } },
+                    correctIndex: { type: 'integer' },
+                    hint: { type: 'string' },
+                    explanation: { type: 'string' },
+                  },
+                  required: ['id', 'question', 'options', 'correctIndex', 'hint', 'explanation'],
+                },
+              },
+            },
+            required: ['title', 'difficulty', 'questions'],
+          },
+        },
+        store: false,
+      }),
+      25000
+    );
+
+    const text = interaction.output_text?.trim() || '{}';
+    const parsed = JSON.parse(text);
+    if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+      return res.status(502).json({ error: 'Gemini returned an empty quiz. Please try again.' });
     }
-  ]
-}`;
-
-      const response = await generateWithTimeout(
-        ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: prompt,
-        }),
-        8000
-      );
-
-      const text = response.text?.trim() || '';
-      const cleanJson = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleanJson);
-      if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
-        return res.json({ test: parsed });
-      }
-    } catch (err) {
-      console.warn('Gemini practice test generation note, using curated content:', err);
-    }
+    return res.json({ test: parsed });
+  } catch (err) {
+    console.error('Gemini practice test generation error:', err);
+    const { status, message } = formatGeminiError(err);
+    return res.status(status).json({ error: message });
   }
-
-  res.json({ test: getCuratedPracticeTest(subject, topic, levelLabel) });
 });
 
 // 12. POST /api/ai/scan-activity (Multimodal assessment of classroom quiz, worksheet, activity, or lab)
@@ -613,7 +689,7 @@ app.post('/api/ai/scan-activity', async (req, res) => {
   const { imageBase64, mimeType = 'image/jpeg', sampleType, educationLevel } = req.body;
   const levelLabel = typeof educationLevel === 'string' && educationLevel.trim() ? educationLevel.trim() : 'Grade 10';
 
-  // Pre-calibrated instant sample demos for hackathon judging without camera friction
+  // Instant sample demos when user explicitly clicks a sample button
   if (sampleType === 'math-quiz') {
     return res.json({
       subject: 'Mathematics',
@@ -624,9 +700,9 @@ app.post('/api/ai/scan-activity', async (req, res) => {
       detectedTitle: 'Polynomials & Quadratic Functions Unit Quiz',
       missedConcepts: [
         'Question 4: Sign error when distributing negative into (-b ± √Δ)',
-        'Question 8: Incomplete factoring of non-monic quadratic (3x² - 10x + 3)'
+        'Question 8: Incomplete factoring of non-monic quadratic (3x² - 10x + 3)',
       ],
-      feedback: 'Solid conceptual grasp of quadratic roots; recommend reviewing negative sign distribution and discriminant verification.'
+      feedback: 'Solid conceptual grasp of quadratic roots; recommend reviewing negative sign distribution and discriminant verification.',
     });
   }
 
@@ -640,9 +716,9 @@ app.post('/api/ai/scan-activity', async (req, res) => {
       detectedTitle: '1D Motion & Acceleration Experimental Worksheet',
       missedConcepts: [
         'Problem 2: Unit conversion error (km/h to m/s)',
-        'Problem 5: Substituted t into v² = v₀² + 2aΔx instead of Δx = v₀t + ½at²'
+        'Problem 5: Substituted t into v² = v₀² + 2aΔx instead of Δx = v₀t + ½at²',
       ],
-      feedback: 'Good experimental data collection; focus on double-checking kinematics formula selection based on known variables.'
+      feedback: 'Good experimental data collection; focus on double-checking kinematics formula selection based on known variables.',
     });
   }
 
@@ -657,7 +733,7 @@ app.post('/api/ai/scan-activity', async (req, res) => {
       missedConcepts: [
         'Item 3: Molar mass calculation missed the subscript for oxygen (O₂ vs O)',
       ],
-      feedback: 'Excellent stoichiometric ratios; be mindful of diatomic gas molar mass calculations.'
+      feedback: 'Excellent stoichiometric ratios; be mindful of diatomic gas molar mass calculations.',
     });
   }
 
@@ -665,86 +741,78 @@ app.post('/api/ai/scan-activity', async (req, res) => {
     return res.status(400).json({ error: 'Image data is required for scanning.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (apiKey) {
-    try {
-      const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-      const ai = new GoogleGenAI({ apiKey });
-
-      const prompt = `You are Acadastra AI, an expert teacher and curriculum assessor.
-Carefully examine this image of a **${levelLabel}** student's classroom paper (which could be a Quiz, In-Class Activity, Homework Worksheet, Problem Set, or Lab Exercise).
-
-Extract the following information accurately and phrase feedback appropriately for a **${levelLabel}** learner:
-1. "subject": The academic discipline (e.g., "Mathematics", "Physics", "Chemistry", "Biology", "History", "Computer Science").
-2. "topic": The specific chapter or topic (e.g., "Polynomial Equations", "Kinematics", "Stoichiometry").
-3. "activityType": Exactly one of "Quiz", "Activity / Worksheet", "Homework", "Lab Exercise", "Exam".
-4. "score": Numerical points earned by the student (look for teacher's red markings, points tally, or count correct checkmarks). If un-graded, estimate score based on answered questions.
-5. "total": Total possible points for the activity (defaults to 10 if not explicitly indicated).
-6. "detectedTitle": The title or heading printed on the paper.
-7. "missedConcepts": Array of 1-3 specific questions or concepts where the student lost points or made mistakes.
-8. "feedback": Constructive, encouraging 1-2 sentence advice written for a ${levelLabel} student addressing the specific error patterns found on the paper.
-
-Return ONLY a valid JSON object adhering to this schema (no markdown fences, no backticks, raw JSON only):
-{
-  "subject": string,
-  "topic": string,
-  "activityType": "Quiz" | "Activity / Worksheet" | "Homework" | "Lab Exercise" | "Exam",
-  "score": number,
-  "total": number,
-  "detectedTitle": string,
-  "missedConcepts": string[],
-  "feedback": string
-}`;
-
-      const response = await generateWithTimeout(
-        ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  inlineData: {
-                    data: cleanBase64,
-                    mimeType: mimeType || 'image/jpeg',
-                  },
-                },
-                {
-                  text: prompt,
-                },
-              ],
-            },
-          ],
-        }),
-        10000
-      );
-
-      const text = response.text?.trim() || '';
-      const cleanJson = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleanJson);
-      if (parsed && parsed.subject && parsed.topic) {
-        return res.json(parsed);
-      }
-    } catch (err) {
-      console.warn('Gemini activity scan note, using heuristic assessment:', err);
-    }
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
   }
 
-  // Graceful heuristic fallback if offline
-  res.json({
-    subject: 'Mathematics',
-    topic: 'Polynomial Equations',
-    activityType: 'Activity / Worksheet',
-    score: 7,
-    total: 10,
-    detectedTitle: 'Classroom Activity / Quiz Paper',
-    missedConcepts: [
-      'Problem 3: Intermediate algebraic step error',
-      'Problem 5: Incomplete root verification'
-    ],
-    feedback: 'Identified core equations and score from paper. Recommended next step: run a quick 3-question drill.'
-  });
+  try {
+    const cleanBase64 = String(imageBase64).replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+    const prompt = `Carefully examine this image of a ${levelLabel} student's classroom paper (Quiz, In-Class Activity, Homework Worksheet, Problem Set, or Lab Exercise).
+
+Extract:
+1. "subject": The academic subject (e.g., Mathematics, Physics, Chemistry, Biology, English, History, Computer Science).
+2. "topic": The specific chapter or topic.
+3. "activityType": Exactly one of "Quiz", "Activity / Worksheet", "Homework", "Lab Exercise", "Exam".
+4. "score": Numerical points earned (look for teacher markings or count correct answers; estimate if ungraded).
+5. "total": Total possible points (default to 10 if not shown).
+6. "detectedTitle": The title or heading printed on the paper.
+7. "missedConcepts": 1-3 specific questions or concepts where points were lost.
+8. "feedback": Constructive 1-2 sentence advice written for a ${levelLabel} student.`;
+
+    const interaction = await generateWithTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        system_instruction: 'You are Acadastra AI, an expert teacher and curriculum assessor. Always return valid JSON matching the requested schema.',
+        input: [
+          {
+            type: 'image',
+            mime_type: mimeType || 'image/jpeg',
+            data: cleanBase64,
+          },
+          {
+            type: 'text',
+            text: prompt,
+          },
+        ],
+        generation_config: { thinking_level: 'minimal' },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              subject: { type: 'string' },
+              topic: { type: 'string' },
+              activityType: {
+                type: 'string',
+                enum: ['Quiz', 'Activity / Worksheet', 'Homework', 'Lab Exercise', 'Exam'],
+              },
+              score: { type: 'number' },
+              total: { type: 'number' },
+              detectedTitle: { type: 'string' },
+              missedConcepts: { type: 'array', items: { type: 'string' } },
+              feedback: { type: 'string' },
+            },
+            required: ['subject', 'topic', 'activityType', 'score', 'total', 'detectedTitle', 'missedConcepts', 'feedback'],
+          },
+        },
+        store: false,
+      }),
+      25000
+    );
+
+    const text = interaction.output_text?.trim() || '{}';
+    const parsed = JSON.parse(text);
+    if (!parsed?.subject || !parsed?.topic) {
+      return res.status(502).json({ error: 'Gemini could not read the paper clearly. Try a sharper photo.' });
+    }
+    return res.json(parsed);
+  } catch (err) {
+    console.error('Gemini activity scan error:', err);
+    const { status, message } = formatGeminiError(err);
+    return res.status(status).json({ error: message });
+  }
 });
 
 // Static asset serving and SPA routing

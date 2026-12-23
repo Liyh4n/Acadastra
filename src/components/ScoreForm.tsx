@@ -152,10 +152,10 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
         body: JSON.stringify({ ...bodyPayload, educationLevel }),
       });
 
-      if (!res.ok) throw new Error('Could not analyze the paper image.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not analyze the paper image.');
 
-      const data: ScanResult = await res.json();
-      setScanResult(data);
+      setScanResult(data as ScanResult);
 
       setSubject(data.subject);
       setTopic(data.topic);

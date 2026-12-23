@@ -1,7 +1,7 @@
 # Acadastra System Documentation
 
 ## Overview
-Acadastra is an academic performance improvement tool designed for a 30-hour hackathon. It tracks student practice attempts, evaluates performance trends across subjects, and delivers explainable study guidance.
+Acadastra helps you improve your grades by turning your practice scores into a clear study plan. Track every quiz or activity across subjects to spot real weak areas—not just one-off mistakes. Instead of vague advice, Acadastra shows you exactly what to review next and why, backed by your own progress data.
 
 ## Architecture
 - **Frontend Client**: SPA dashboard with score entry form, real-time SVG progress trend chart, metric cards, and personalized study cards.

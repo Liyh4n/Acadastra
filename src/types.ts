@@ -80,12 +80,9 @@ export interface ChecklistItem {
 }
 
 export interface UserProfile {
-  uid: string;
-  email: string | null;
-  displayName: string | null;
-  educationLevel?: string;
-  photoURL?: string | null;
-  isAnonymous?: boolean;
+  displayName: string;
+  educationLevel: string;
+  createdAt: string;
 }
 
 export interface StudyGuideData {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Home, LogOut, Plus, Share2, Sparkles } from 'lucide-react';
+import { Check, Home, Pencil, Plus, Share2, Sparkles, User } from 'lucide-react';
 import { UserProfile } from '../types.ts';
 import { ThemeToggle } from './ThemeToggle.tsx';
 import { Theme } from '../useTheme.ts';
@@ -10,8 +10,7 @@ interface HeaderProps {
   onOpenScoreForm: () => void;
   onOpenAiModal: () => void;
   user: UserProfile | null;
-  onOpenAuth: (mode?: 'signin' | 'signup') => void;
-  onSignOut: () => void;
+  onOpenProfile: () => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
   resolvedTheme: 'light' | 'dark';
@@ -22,8 +21,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenScoreForm,
   onOpenAiModal,
   user,
-  onOpenAuth,
-  onSignOut,
+  onOpenProfile,
   theme,
   setTheme,
   resolvedTheme,
@@ -152,52 +150,34 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="border-l border-[var(--border)] pl-2.5 ml-0.5 flex items-center">
             {user ? (
-              <div className="flex items-center gap-2">
-                <div
-                  className="w-8 h-8 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--border)]"
-                  title={`${user.displayName || user.email}${user.educationLevel ? ` (${user.educationLevel})` : ''}`}
-                >
-                  {(user.displayName || user.email || 'S').charAt(0).toUpperCase()}
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="flex items-center gap-2 rounded-lg hover:bg-[var(--surface-subtle)] p-1 pr-1.5 transition-colors cursor-pointer"
+                title={`Edit profile (${user.displayName} · ${user.educationLevel})`}
+              >
+                <div className="w-8 h-8 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--border)]">
+                  {user.displayName.charAt(0).toUpperCase()}
                 </div>
                 <div className="hidden md:block text-left text-xs leading-tight">
-                  <span className="block font-semibold text-[var(--text)] truncate max-w-[100px]">
-                    {user.displayName || 'Student'}
+                  <span className="block font-semibold text-[var(--text)] truncate max-w-[110px]">
+                    {user.displayName}
                   </span>
-                  <button
-                    type="button"
-                    onClick={onSignOut}
-                    className="text-[11px] text-[var(--muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
-                  >
-                    Sign Out
-                  </button>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[var(--muted)]">
+                    <Pencil className="w-2.5 h-2.5" />
+                    <span>Edit Profile</span>
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="md:hidden p-1.5 text-[var(--muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
-                  aria-label="Sign Out"
-                  title="Sign Out"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </div>
+              </button>
             ) : (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('signin')}
-                  className="px-2 py-1.5 text-xs font-medium text-[var(--text)] hover:text-[var(--primary)] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('signup')}
-                  className="px-2.5 py-1.5 text-xs font-semibold text-[var(--surface)] bg-[var(--text)] hover:opacity-90 rounded-lg transition-opacity cursor-pointer whitespace-nowrap"
-                >
-                  Join
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] hover:text-[var(--primary)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Set Profile</span>
+              </button>
             )}
           </div>
         </div>

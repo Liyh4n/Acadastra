@@ -16,7 +16,7 @@ import { CreatorCredit } from './CreatorCredit.tsx';
 
 interface LandingPageProps {
   onEnterApp: () => void;
-  onOpenAuth: (mode: 'signin' | 'signup') => void;
+  onOpenProfile: () => void;
   user: UserProfile | null;
   theme: Theme;
   setTheme: (theme: Theme) => void;
@@ -26,9 +26,9 @@ interface LandingPageProps {
 const STEPS = [
   {
     number: '01',
-    title: 'Set your grade level',
+    title: 'Set your name & grade',
     description:
-      'Pick Grade 1 to 4th Year College when signing up—or jump straight in as a guest.',
+      'Enter your name and grade level (Grade 1 to 4th Year College). Saved right on this device—no sign-up needed.',
     icon: UserCheck,
   },
   {
@@ -79,7 +79,7 @@ const LEVEL_TIERS = [
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onEnterApp,
-  onOpenAuth,
+  onOpenProfile,
   user,
   theme,
   setTheme,
@@ -134,10 +134,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {!user && (
               <button
                 type="button"
-                onClick={() => onOpenAuth('signin')}
+                onClick={onOpenProfile}
                 className="hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Sign In
+                Set Profile
               </button>
             )}
           </nav>
@@ -204,21 +204,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {user ? (
                 <button
                   type="button"
-                  onClick={onEnterApp}
-                  className="text-sm font-semibold text-[var(--text)] hover:text-[var(--primary)] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                  onClick={onOpenProfile}
+                  className="px-5 py-3 text-sm font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:text-[var(--primary)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <span>
-                    Signed in as {user.displayName || user.email}
-                    {user.educationLevel ? ` · ${user.educationLevel}` : ''}
+                    {user.displayName} · {user.educationLevel}
                   </span>
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => onOpenAuth('signup')}
+                  onClick={onOpenProfile}
                   className="px-5 py-3 text-sm font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:text-[var(--primary)] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Create Account
+                  Set Name &amp; Grade
                 </button>
               )}
             </div>
@@ -226,7 +225,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="mt-8 pt-6 border-t border-[var(--border)] w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[var(--muted)]">
               <span>Grade 1 to 4th Year College</span>
               <span aria-hidden="true">·</span>
-              <span>Guest mode available</span>
+              <span>Saved on this device · No sign-up needed</span>
             </div>
           </div>
 
@@ -332,22 +331,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 One study companion from Grade 1 to 4th Year College
               </h2>
               <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed mb-6">
-                When you sign up, choose your current grade or college year.
-                Acadastra passes that level to its AI tutor so every practice
-                drill, study guide, quiz question, and paper scan matches your
-                classroom challenge.
+                Pick your current grade or college year once—no account needed.
+                Acadastra saves it on this device and passes it to its AI tutor
+                so every study guide, drill, quiz, and paper scan matches your
+                classroom level.
               </p>
               <div className="flex flex-wrap gap-3">
-                {!user && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuth('signup')}
-                    className="px-5 py-2.5 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
-                  >
-                    <GraduationCap className="w-4 h-4" />
-                    <span>Sign Up with Grade Level</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
+                >
+                  <GraduationCap className="w-4 h-4" />
+                  <span>{user ? 'Update Name & Grade' : 'Set Name & Grade'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={onEnterApp}

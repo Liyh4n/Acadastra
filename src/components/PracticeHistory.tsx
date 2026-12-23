@@ -5,6 +5,8 @@ import { ScoreEntry } from '../types.ts';
 interface PracticeHistoryProps {
   scores: ScoreEntry[];
   onDeleteRecord: (id: string) => Promise<void>;
+  ownerName?: string;
+  educationLevel?: string;
 }
 
 const PAGE_SIZE = 5;
@@ -12,6 +14,8 @@ const PAGE_SIZE = 5;
 export const PracticeHistory: React.FC<PracticeHistoryProps> = ({
   scores,
   onDeleteRecord,
+  ownerName,
+  educationLevel,
 }) => {
   const [filterSubject, setFilterSubject] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -20,7 +24,7 @@ export const PracticeHistory: React.FC<PracticeHistoryProps> = ({
 
   const subjects = Array.from(new Set(scores.map((s) => s.subject)));
 
-  // Always sort newest first regardless of whether scores came from Firestore (desc) or JSON (asc)
+  // Always sort newest first regardless of entry insertion order
   const newestFirst = [...scores].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
@@ -55,10 +59,14 @@ export const PracticeHistory: React.FC<PracticeHistoryProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[var(--border)] mb-4 gap-3">
         <div>
           <h2 className="text-lg font-bold text-[var(--text)]">
-            Practice History
+            {ownerName ? `${ownerName}'s Practice History` : 'Practice History'}
           </h2>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            All recorded quizzes and activities, newest first
+            {ownerName && educationLevel
+              ? `${educationLevel} · Saved on this device, newest first`
+              : educationLevel
+                ? `${educationLevel} · All recorded quizzes and activities, newest first`
+                : 'All recorded quizzes and activities, newest first'}
           </p>
         </div>
 

@@ -188,11 +188,11 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
                 Accuracy over time
               </h2>
               {subjects.length > 1 && (
-                <div className="flex items-center gap-3 overflow-x-auto text-xs">
+                <div className="w-full sm:w-auto flex items-center gap-3 overflow-x-auto pb-1 sm:pb-0 text-xs">
                   <button
                     type="button"
                     onClick={() => setSelectedSubject('all')}
-                    className={`cursor-pointer whitespace-nowrap transition-colors ${
+                    className={`cursor-pointer whitespace-nowrap transition-colors py-0.5 ${
                       selectedSubject === 'all'
                         ? 'text-[var(--primary)] font-semibold'
                         : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -205,7 +205,7 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
                       key={sub}
                       type="button"
                       onClick={() => setSelectedSubject(sub)}
-                      className={`cursor-pointer whitespace-nowrap transition-colors ${
+                      className={`cursor-pointer whitespace-nowrap transition-colors py-0.5 ${
                         selectedSubject === sub
                           ? 'text-[var(--primary)] font-semibold'
                           : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -321,7 +321,11 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
                   />
                   <XAxis
                     dataKey="subject"
-                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                    interval={0}
+                    tickFormatter={(v: string) =>
+                      v.length > 8 ? `${v.slice(0, 6)}…` : v
+                    }
+                    tick={{ fill: 'var(--muted)', fontSize: 10 }}
                     axisLine={{ stroke: 'var(--border)' }}
                     tickLine={false}
                   />

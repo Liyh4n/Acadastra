@@ -231,7 +231,8 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
               key={day}
               className="text-center text-[11px] font-medium text-[var(--muted)]"
             >
-              {day}
+              <span className="sm:hidden">{day.charAt(0)}</span>
+              <span className="hidden sm:inline">{day}</span>
             </div>
           ))}
         </div>
@@ -251,7 +252,7 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
                 key={cell.iso}
                 type="button"
                 onClick={() => handleSelectDay(cell.iso, cell.inMonth)}
-                className={`h-16 sm:h-20 p-1.5 sm:p-2 border-r border-b border-[var(--border)] text-left transition-colors cursor-pointer flex flex-col justify-between ${
+                className={`h-13 sm:h-20 p-1 sm:p-2 border-r border-b border-[var(--border)] text-left transition-colors cursor-pointer flex flex-col justify-between items-center sm:items-stretch ${
                   isSelected
                     ? 'bg-[var(--primary-light)]'
                     : cell.inMonth
@@ -270,26 +271,53 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
                 </span>
 
                 {totalItems > 0 && (
-                  <div className="space-y-0.5 text-[10px] leading-tight truncate text-[var(--muted)] tabular-nums">
-                    {openTasks.length > 0 && (
-                      <p className="truncate font-medium text-[var(--text)]">
-                        {openTasks.length === 1
-                          ? openTasks[0].subject
-                          : `${openTasks.length} tasks`}
-                      </p>
-                    )}
-                    {cellScores.length > 0 && (
-                      <p className="truncate text-[var(--primary)]">
-                        {cellScores.length}{' '}
-                        {cellScores.length === 1 ? 'score' : 'scores'}
-                      </p>
-                    )}
-                    {cellScores.length === 0 && cellSessions.length > 0 && (
-                      <p className="truncate">
-                        {cellSessions.reduce((sum, s) => sum + s.minutes, 0)}m
-                      </p>
-                    )}
-                  </div>
+                  <>
+                    {/* Compact dots on phone */}
+                    <div className="flex sm:hidden items-center justify-center gap-1 pb-0.5">
+                      {openTasks.length > 0 && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-[var(--text)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {cellScores.length > 0 && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {openTasks.length === 0 &&
+                        cellScores.length === 0 &&
+                        cellSessions.length > 0 && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full bg-[var(--muted)]"
+                            aria-hidden="true"
+                          />
+                        )}
+                    </div>
+
+                    {/* Text labels on tablet/desktop */}
+                    <div className="hidden sm:block space-y-0.5 text-[10px] leading-tight truncate text-[var(--muted)] tabular-nums">
+                      {openTasks.length > 0 && (
+                        <p className="truncate font-medium text-[var(--text)]">
+                          {openTasks.length === 1
+                            ? openTasks[0].subject
+                            : `${openTasks.length} tasks`}
+                        </p>
+                      )}
+                      {cellScores.length > 0 && (
+                        <p className="truncate text-[var(--primary)]">
+                          {cellScores.length}{' '}
+                          {cellScores.length === 1 ? 'score' : 'scores'}
+                        </p>
+                      )}
+                      {cellScores.length === 0 && cellSessions.length > 0 && (
+                        <p className="truncate">
+                          {cellSessions.reduce((sum, s) => sum + s.minutes, 0)}m
+                        </p>
+                      )}
+                    </div>
+                  </>
                 )}
               </button>
             );
@@ -418,31 +446,32 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
             placeholder="Task title"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            className="w-full px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <input
               type="text"
               placeholder="Subject"
               value={newSubject}
               onChange={(e) => setNewSubject(e.target.value)}
-              className="px-2.5 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+              className="col-span-2 sm:col-span-1 px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
             />
             <input
               type="number"
+              inputMode="numeric"
               min="5"
               max="480"
               step="5"
               value={newMinutes}
               onChange={(e) => setNewMinutes(e.target.value)}
               aria-label="Estimated minutes"
-              className="px-2.5 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)]"
+              className="px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)]"
             />
             <select
               value={newPriority}
               onChange={(e) => setNewPriority(e.target.value as StudyTask['priority'])}
               aria-label="Priority"
-              className="px-2 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+              className="px-2 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
             >
               <option value="High">High</option>
               <option value="Medium">Medium</option>
@@ -456,7 +485,7 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
           )}
           <button
             type="submit"
-            className="w-full py-2 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 sm:py-2 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm sm:text-xs font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add to day</span>

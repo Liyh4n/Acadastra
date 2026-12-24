@@ -135,36 +135,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* Hero Section */}
         <section
           id="about-acadastra"
-          className="max-w-5xl mx-auto px-5 sm:px-8 pt-16 pb-14 sm:pt-24 sm:pb-20"
+          className="max-w-5xl mx-auto px-5 sm:px-8 pt-10 pb-12 sm:pt-24 sm:pb-20"
         >
           <div className="max-w-2xl mx-auto text-center flex flex-col items-center">
-            <AcadastraLogo className="w-14 h-14 sm:w-16 sm:h-16 text-[var(--primary)] mb-6" />
+            <AcadastraLogo className="w-12 h-12 sm:w-16 sm:h-16 text-[var(--primary)] mb-5 sm:mb-6" />
 
-            <p className="text-xs font-medium text-[var(--primary)] tracking-wide mb-3">
+            <p className="text-xs font-medium text-[var(--primary)] tracking-wide mb-2.5 sm:mb-3">
               Personal study planner
             </p>
 
             <h1
-              className="font-bold tracking-tight text-[var(--text)] leading-[1.08] mb-5"
+              className="font-bold tracking-tight text-[var(--text)] leading-[1.08] mb-4 sm:mb-5"
               style={{
-                fontSize: 'clamp(2.2rem, 4.3vw, 3.4rem)',
+                fontSize: 'clamp(2rem, 4.3vw, 3.4rem)',
                 textWrap: 'balance',
               }}
             >
               Plan smarter. Master every subject.
             </h1>
 
-            <p className="text-base leading-relaxed text-[var(--muted)] max-w-[56ch] mb-8">
+            <p className="text-sm sm:text-base leading-relaxed text-[var(--muted)] max-w-[56ch] mb-7 sm:mb-8">
               Acadastra brings your study tasks, calendar, focus timer, practice
               scores, and subject trends together in one calm workspace. Know
               what to study next and walk into every exam prepared.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={onEnterApp}
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-md transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
+                className="justify-center px-5 py-3 sm:py-2.5 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-md transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
               >
                 <span>Open workspace</span>
                 <ArrowRight className="w-4 h-4" />
@@ -173,7 +173,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenProfile}
-                className="px-5 py-2.5 text-sm font-medium text-[var(--primary)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:bg-[var(--primary-light)]/60 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                className="justify-center px-5 py-3 sm:py-2.5 text-sm font-medium text-[var(--primary)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:bg-[var(--primary-light)]/60 rounded-md transition-colors cursor-pointer whitespace-nowrap"
               >
                 {user
                   ? `${user.displayName}${user.educationLevel ? ` · ${user.educationLevel}` : ''}`

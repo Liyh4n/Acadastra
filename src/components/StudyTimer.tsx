@@ -287,8 +287,8 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
 
       {/* Main Timer Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-        <div className="lg:col-span-5 flex flex-col items-center py-4">
-          <div className="relative w-52 h-52 flex items-center justify-center">
+        <div className="lg:col-span-5 flex flex-col items-center py-2 sm:py-4">
+          <div className="relative w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 212 212">
               <circle
                 cx="106"
@@ -329,7 +329,7 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 mt-6">
+          <div className="flex items-center gap-2.5 mt-6 w-full max-w-xs sm:w-auto sm:max-w-none">
             <button
               type="button"
               onClick={() => {
@@ -337,7 +337,7 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
                 setNotice(null);
                 setIsRunning((prev) => !prev);
               }}
-              className="px-5 py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center gap-2"
+              className="flex-1 sm:flex-none justify-center px-5 py-2.5 sm:py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center gap-2"
             >
               {isRunning ? (
                 <>
@@ -354,7 +354,7 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="px-3.5 py-2 bg-[var(--surface)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text)] text-sm font-medium rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              className="justify-center px-4 sm:px-3.5 py-2.5 sm:py-2 bg-[var(--surface)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text)] text-sm font-medium rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -368,14 +368,14 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
               <p className="text-xs font-medium text-[var(--muted)] mb-2">
                 Duration
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-2">
                 {FOCUS_PRESETS.map((preset) => (
                   <button
                     key={preset.minutes}
                     type="button"
                     disabled={isRunning}
                     onClick={() => handleApplyPreset(preset.minutes)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer disabled:opacity-50 ${
+                    className={`px-2 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap ${
                       targetMinutes === preset.minutes
                         ? 'bg-[var(--surface-subtle)] text-[var(--text)] border-[var(--text)]/25 font-semibold'
                         : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--border)] hover:text-[var(--text)]'
@@ -384,9 +384,11 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
                     {preset.label}
                   </button>
                 ))}
-                <div className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] ml-1">
+                <div className="col-span-4 sm:col-span-1 inline-flex items-center gap-1.5 text-xs text-[var(--muted)] sm:ml-1 pt-1 sm:pt-0">
+                  <span className="sm:hidden">Custom:</span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     max="180"
                     disabled={isRunning}
@@ -394,7 +396,7 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
                     onChange={(e) => setCustomMinutes(e.target.value)}
                     onBlur={handleCustomMinutesBlur}
                     aria-label="Custom minutes"
-                    className="w-16 px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--border)] rounded-md text-xs text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)] disabled:opacity-50"
+                    className="w-20 sm:w-16 px-2.5 py-2 sm:py-1.5 bg-[var(--surface)] border border-[var(--border)] rounded-md text-xs text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)] disabled:opacity-50"
                   />
                   <span>min</span>
                 </div>
@@ -461,14 +463,14 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 pt-1">
             <button
               type="button"
               disabled={!canLog}
               onClick={handleSaveSession}
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-[var(--success)] hover:opacity-90 rounded-md transition-opacity cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed"
+              className="justify-center px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-white bg-[var(--success)] hover:opacity-90 rounded-md transition-opacity cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed whitespace-nowrap"
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>
                 Save session
                 {canLog
@@ -480,9 +482,9 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
               type="button"
               disabled={!canLog}
               onClick={handleSendToAttemptLog}
-              className="px-3.5 py-2 text-xs font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-subtle)] rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed"
+              className="justify-center px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-subtle)] rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed whitespace-nowrap"
             >
-              <ClipboardPlus className="w-3.5 h-3.5" />
+              <ClipboardPlus className="w-3.5 h-3.5 shrink-0" />
               <span>Log with score</span>
             </button>
           </div>

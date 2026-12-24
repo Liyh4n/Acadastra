@@ -118,7 +118,7 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
           href={GEMINI_APP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-3.5 py-2 text-xs font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto"
+          className="w-full sm:w-auto justify-center px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
         >
           <span>Open Gemini AI</span>
           <ExternalLink className="w-3.5 h-3.5 opacity-85" />
@@ -170,12 +170,12 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs shrink-0">
+                  <div className="flex items-center gap-4 text-xs shrink-0">
                     {onScheduleTopic && (
                       <button
                         type="button"
                         onClick={() => handleSchedule(item, itemKey)}
-                        className="font-medium text-[var(--text)] hover:text-[var(--primary)] transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                        className="py-1 font-medium text-[var(--text)] hover:text-[var(--primary)] transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                       >
                         {isScheduled ? (
                           <>
@@ -194,7 +194,7 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopyPrompt(item, itemKey)}
-                      className="font-medium text-[var(--text)] hover:text-[var(--primary)] transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                      className="py-1 font-medium text-[var(--text)] hover:text-[var(--primary)] transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       {isCopied ? (
                         <>

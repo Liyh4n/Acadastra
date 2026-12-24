@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
   Calendar,
@@ -88,6 +88,20 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const handleNav = (page: WorkspacePage) => {
     onSelectPage(page);
@@ -239,11 +253,12 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="p-1.5 -ml-1.5 text-[var(--text)] hover:bg-[var(--surface-subtle)] rounded-md cursor-pointer"
+            className="p-2 -ml-2 text-[var(--text)] hover:bg-[var(--surface-subtle)] rounded-md cursor-pointer"
             aria-label="Open navigation"
           >
             <Menu className="w-5 h-5" />
           </button>
+          <AcadastraLogo className="w-5 h-5 text-[var(--primary)] shrink-0" />
           <span className="text-sm font-semibold text-[var(--text)] truncate">
             {PAGE_TITLES[activePage].title}
           </span>
@@ -330,7 +345,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
                     type="button"
                     onClick={() => handleNav(item.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-[13px] transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-sm transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-[var(--primary-light)] text-[var(--primary)] font-semibold'
                         : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-subtle)] font-medium'

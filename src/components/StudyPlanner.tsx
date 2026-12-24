@@ -153,9 +153,9 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
       {/* Add Task Form directly on canvas */}
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pb-6 border-b border-[var(--border)]"
+        className="grid grid-cols-2 lg:grid-cols-12 gap-3 pb-6 border-b border-[var(--border)]"
       >
-        <div className="sm:col-span-2 lg:col-span-4">
+        <div className="col-span-2 lg:col-span-4">
           <label
             htmlFor="task-title"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -168,11 +168,11 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
             placeholder="Finish Derivatives problem set"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="col-span-2 sm:col-span-1 lg:col-span-2">
           <label
             htmlFor="task-subject"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -185,11 +185,11 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
             placeholder="Calculus"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="col-span-2 sm:col-span-1 lg:col-span-2">
           <label
             htmlFor="task-due"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -201,11 +201,11 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="lg:col-span-1">
+        <div className="col-span-1 lg:col-span-1">
           <label
             htmlFor="task-minutes"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -215,16 +215,17 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
           <input
             id="task-minutes"
             type="number"
+            inputMode="numeric"
             min="5"
             max="480"
             step="5"
             value={estimatedMinutes}
             onChange={(e) => setEstimatedMinutes(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="lg:col-span-1">
+        <div className="col-span-1 lg:col-span-1">
           <label
             htmlFor="task-priority"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -235,7 +236,7 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
             id="task-priority"
             value={priority}
             onChange={(e) => setPriority(e.target.value as StudyTask['priority'])}
-            className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+            className="w-full px-2.5 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
           >
             <option value="High">High</option>
             <option value="Medium">Medium</option>
@@ -243,10 +244,10 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
           </select>
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-2 flex items-end">
+        <div className="col-span-2 lg:col-span-2 flex items-end pt-1 lg:pt-0">
           <button
             type="submit"
-            className="w-full py-2 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold text-sm rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className="w-full py-2.5 sm:py-2 px-3 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold text-sm rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Add task</span>
@@ -254,7 +255,7 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
         </div>
 
         {(error || notice) && (
-          <div className="sm:col-span-2 lg:col-span-12">
+          <div className="col-span-2 lg:col-span-12">
             <p
               role={error ? 'alert' : undefined}
               className={`text-xs font-medium ${
@@ -351,29 +352,29 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
               return (
                 <li
                   key={task.id}
-                  className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3.5 hover:bg-[var(--surface-subtle)]/60 -mx-2 px-2 rounded-md transition-colors ${
+                  className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3.5 hover:bg-[var(--surface-subtle)]/60 sm:-mx-2 sm:px-2 rounded-md transition-colors ${
                     task.completed ? 'opacity-60' : ''
                   }`}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-start gap-2.5 min-w-0">
                     <button
                       type="button"
                       onClick={() => onToggleTask(task.id)}
-                      className="mt-0.5 shrink-0 text-[var(--muted)] hover:text-[var(--primary)] transition-colors cursor-pointer"
+                      className="p-1 -ml-1 -mt-0.5 shrink-0 text-[var(--muted)] hover:text-[var(--primary)] transition-colors cursor-pointer"
                       aria-label={
                         task.completed ? 'Mark task incomplete' : 'Mark task complete'
                       }
                     >
                       {task.completed ? (
-                        <CheckCircle2 className="w-4 h-4 text-[var(--success)]" />
+                        <CheckCircle2 className="w-[18px] h-[18px] sm:w-4 sm:h-4 text-[var(--success)]" />
                       ) : (
-                        <Circle className="w-4 h-4" />
+                        <Circle className="w-[18px] h-[18px] sm:w-4 sm:h-4" />
                       )}
                     </button>
 
                     <div className="min-w-0">
                       <p
-                        className={`text-sm font-medium text-[var(--text)] ${
+                        className={`text-sm font-medium text-[var(--text)] leading-snug ${
                           task.completed ? 'line-through text-[var(--muted)]' : ''
                         }`}
                       >
@@ -389,7 +390,7 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 pl-7 sm:pl-0 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-4 pl-7 sm:pl-0 shrink-0">
                     <span
                       className={`text-xs tabular-nums whitespace-nowrap ${
                         isOverdue
@@ -403,11 +404,11 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteTask(task.id)}
-                      className="text-[var(--muted)] hover:text-[var(--danger)] opacity-60 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="p-1 -mr-1 text-[var(--muted)] hover:text-[var(--danger)] sm:opacity-60 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                       title="Delete task"
                       aria-label="Delete task"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     </button>
                   </div>
                 </li>

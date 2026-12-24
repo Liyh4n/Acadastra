@@ -587,7 +587,7 @@ export default function App() {
   const pageMeta = PAGE_TITLES[activePage];
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--text)] transition-colors duration-200">
+    <div className="min-h-screen overflow-x-clip bg-[var(--background)] text-[var(--text)] transition-colors duration-200">
       <AppShellNav
         activePage={activePage}
         onSelectPage={handleSelectPage}
@@ -604,11 +604,11 @@ export default function App() {
 
       <div className="min-h-screen flex flex-col">
         {/* Quiet top page header */}
-        <div className="max-w-5xl w-full mx-auto px-5 sm:px-8 pt-7 pb-5">
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+        <div className="max-w-5xl w-full mx-auto px-4 sm:px-8 pt-5 pb-4 sm:pt-7 sm:pb-5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)]">
             {pageMeta.title}
           </h1>
-          <p className="text-sm text-[var(--muted)] mt-1">
+          <p className="text-xs sm:text-sm text-[var(--muted)] mt-1">
             {activePage === 'overview' && user
               ? `Welcome back, ${user.displayName}${user.educationLevel ? ` · ${user.educationLevel}` : ''}.`
               : pageMeta.subtitle}
@@ -616,7 +616,7 @@ export default function App() {
         </div>
 
         {/* Main Workspace Canvas */}
-        <main className="flex-1 max-w-5xl w-full mx-auto px-5 sm:px-8 pb-12">
+        <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 pb-10 sm:pb-12">
         {activePage === 'overview' && (
           <OverviewHub
             scores={scores}

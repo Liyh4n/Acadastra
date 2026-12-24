@@ -158,9 +158,9 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
       <form
         id="scoreForm"
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
+        className="grid grid-cols-3 lg:grid-cols-6 gap-3"
       >
-        <div className="lg:col-span-2">
+        <div className="col-span-3 sm:col-span-2 lg:col-span-2">
           <label
             htmlFor="subject"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -174,11 +174,11 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="Calculus"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="col-span-3 sm:col-span-1 lg:col-span-2">
           <label
             htmlFor="topic"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -192,11 +192,11 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="Derivatives"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="col-span-3 lg:col-span-2">
           <label
             htmlFor="attempt-date"
             className="block text-xs font-medium text-[var(--muted)] mb-1.5"
@@ -209,7 +209,7 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             required
             value={attemptDate}
             onChange={(e) => setAttemptDate(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
@@ -223,13 +223,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
           <input
             id="score"
             type="number"
+            inputMode="numeric"
             step="1"
             min="0"
             required
             placeholder="8"
             value={score}
             onChange={(e) => setScore(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
@@ -243,13 +244,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
           <input
             id="total"
             type="number"
+            inputMode="numeric"
             step="1"
             min="1"
             required
             placeholder="10"
             value={total}
             onChange={(e) => setTotal(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
@@ -263,6 +265,7 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
           <input
             id="duration-minutes"
             type="number"
+            inputMode="numeric"
             step="1"
             min="1"
             max="600"
@@ -270,12 +273,12 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="20"
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(e.target.value)}
-            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-3 flex items-end justify-between gap-4">
-          <p className="text-xs text-[var(--muted)] pb-2 tabular-nums">
+        <div className="col-span-3 lg:col-span-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4 pt-1 sm:pt-0">
+          <p className="text-xs text-[var(--muted)] sm:pb-2 tabular-nums">
             {livePercent !== null ? (
               <>
                 Accuracy:{' '}
@@ -300,7 +303,7 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="py-2 px-5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold rounded-md transition-colors cursor-pointer text-sm disabled:opacity-50 whitespace-nowrap"
+            className="w-full sm:w-auto py-2.5 sm:py-2 px-5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold rounded-md transition-colors cursor-pointer text-sm disabled:opacity-50 whitespace-nowrap"
           >
             Save attempt
           </button>

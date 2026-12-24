@@ -92,22 +92,22 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
         !user &&
         !promptDismissed &&
         onOpenProfile && (
-          <div className="flex items-center justify-between gap-3 py-3 px-4 border border-[var(--border)] bg-[var(--surface)] rounded-md text-xs">
-            <span className="text-[var(--muted)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 py-3 px-4 border border-[var(--border)] bg-[var(--surface)] rounded-md text-xs">
+            <span className="text-[var(--muted)] leading-relaxed">
               Add your name and educational level to personalize your workspace and practice test prompts.
             </span>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
               <button
                 type="button"
                 onClick={onOpenProfile}
-                className="font-semibold text-[var(--primary)] hover:underline cursor-pointer whitespace-nowrap"
+                className="font-semibold text-[var(--primary)] hover:underline cursor-pointer whitespace-nowrap py-1"
               >
                 Add profile
               </button>
               <button
                 type="button"
                 onClick={() => setPromptDismissed(true)}
-                className="text-[var(--muted)] hover:text-[var(--text)] cursor-pointer p-0.5"
+                className="text-[var(--muted)] hover:text-[var(--text)] cursor-pointer p-1 -mr-1"
                 aria-label="Dismiss"
               >
                 <X className="w-3.5 h-3.5" />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { AlertCircle, User, X } from 'lucide-react';
-import { UserProfile } from '../types.ts';
+import { AlertCircle, GraduationCap, User, X } from 'lucide-react';
+import { EDUCATION_LEVEL_OPTIONS, UserProfile } from '../types.ts';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -18,11 +18,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClearProfile,
 }) => {
   const [name, setName] = useState('');
+  const [educationLevel, setEducationLevel] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setName(currentProfile?.displayName || '');
+      setEducationLevel(currentProfile?.educationLevel || '');
       setError(null);
     }
   }, [isOpen, currentProfile]);
@@ -41,6 +43,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
     onSaveProfile({
       displayName: trimmed,
+      educationLevel: educationLevel || undefined,
       createdAt: currentProfile?.createdAt || new Date().toISOString(),
     });
     onClose();
@@ -60,10 +63,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               id="profile-modal-title"
               className="text-base font-semibold text-[var(--text)]"
             >
-              {isEditing ? 'Edit profile' : 'Set your name'}
+              {isEditing ? 'Edit profile' : 'Personalize your planner'}
             </h3>
             <p className="text-xs text-[var(--muted)] mt-0.5 leading-relaxed">
-              Personalize your study planner workspace.
+              Add your name and educational level to tailor your workspace and practice test prompts.
             </p>
           </div>
           <button
@@ -90,7 +93,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 className="flex items-center gap-1.5 text-xs font-medium text-[var(--text)] mb-1.5"
                 htmlFor="profile-name"
               >
-                <User className="w-3.5 h-3.5 text-[var(--muted)]" />
+                <User className="w-3.5 h-3.5 text-[var(--primary)]" />
                 <span>Name or nickname</span>
               </label>
               <input
@@ -106,11 +109,37 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               />
             </div>
 
+            <div>
+              <label
+                className="flex items-center gap-1.5 text-xs font-medium text-[var(--text)] mb-1.5"
+                htmlFor="profile-education-level"
+              >
+                <GraduationCap className="w-3.5 h-3.5 text-[var(--primary)]" />
+                <span>Educational level</span>
+              </label>
+              <select
+                id="profile-education-level"
+                value={educationLevel}
+                onChange={(e) => setEducationLevel(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[var(--background)] text-[var(--text)] border border-[var(--border)] rounded-md focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+              >
+                <option value="">Choose educational level (optional)</option>
+                {EDUCATION_LEVEL_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-[var(--muted)] mt-1">
+                Helps match copied practice test prompts to your study level.
+              </p>
+            </div>
+
             <button
               type="submit"
               className="w-full py-2 px-4 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-md transition-colors cursor-pointer"
             >
-              {isEditing ? 'Save changes' : 'Save name'}
+              {isEditing ? 'Save changes' : 'Save & continue'}
             </button>
           </form>
 
@@ -124,7 +153,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 }}
                 className="text-xs font-medium text-[var(--muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
               >
-                Remove name
+                Remove profile
               </button>
             ) : (
               <span />

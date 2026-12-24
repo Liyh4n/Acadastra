@@ -15,6 +15,7 @@ import { CreatorCredit } from './CreatorCredit.tsx';
 
 interface LandingPageProps {
   onEnterApp: () => void;
+  onTrySample: () => void;
   onOpenProfile: () => void;
   user: UserProfile | null;
   theme: Theme;
@@ -55,6 +56,7 @@ const STEPS = [
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onEnterApp,
+  onTrySample,
   onOpenProfile,
   user,
   theme,
@@ -106,7 +108,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onClick={onOpenProfile}
                 className="hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Set name
+                Set profile
               </button>
             )}
           </nav>
@@ -171,11 +173,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenProfile}
-                className="px-4 py-2.5 text-sm font-medium text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                className="px-5 py-2.5 text-sm font-medium text-[var(--primary)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:bg-[var(--primary-light)]/60 rounded-md transition-colors cursor-pointer whitespace-nowrap"
               >
-                {user ? user.displayName : 'Set your name'}
+                {user
+                  ? `${user.displayName}${user.educationLevel ? ` · ${user.educationLevel}` : ''}`
+                  : 'Set your name & level'}
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={onTrySample}
+              className="mt-4 text-xs font-medium text-[var(--muted)] hover:text-[var(--primary)] transition-colors cursor-pointer inline-flex items-center gap-1"
+            >
+              <span>Try sample data first</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
           </div>
 
           {/* Quiet flat summary strip */}

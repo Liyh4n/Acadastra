@@ -8,6 +8,15 @@ export type WorkspacePage =
   | 'scores'
   | 'insights';
 
+export const EDUCATION_LEVEL_OPTIONS = [
+  'Elementary',
+  'Junior High School',
+  'Senior High School',
+  'College / University',
+  'Graduate School',
+  'Self-study',
+] as const;
+
 export interface ScoreEntry {
   id: string;
   userId?: string;
@@ -81,5 +90,6 @@ export interface AnalysisResponse {
 
 export interface UserProfile {
   displayName: string;
+  educationLevel?: string;
   createdAt: string;
 }

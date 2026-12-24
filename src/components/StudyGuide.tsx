@@ -12,6 +12,7 @@ import { GEMINI_APP_URL, TopicHistory } from '../types.ts';
 
 interface StudyGuideProps {
   history: TopicHistory[];
+  educationLevel?: string;
   onScheduleTopic?: (
     subject: string,
     topic: string,
@@ -21,6 +22,7 @@ interface StudyGuideProps {
 
 export const StudyGuide: React.FC<StudyGuideProps> = ({
   history,
+  educationLevel,
   onScheduleTopic,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -41,9 +43,10 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
   const handleCopyPrompt = (item: TopicHistory, key: string) => {
     const timeContext =
       item.avgMinutes !== null ? ` averaging ${item.avgMinutes} min per session` : '';
+    const levelSuffix = educationLevel ? ` at a ${educationLevel} level` : '';
     const prompt = `I am studying ${item.subject} — specifically "${item.topic}". My latest practice score is ${item.latest}% (average ${item.average}% across ${item.attemptCount} ${
       item.attemptCount === 1 ? 'attempt' : 'attempts'
-    }${timeContext}, trend: ${item.trend}). Please give me a 5-question practice test with hints and step-by-step solutions at the end.`;
+    }${timeContext}, trend: ${item.trend}). Please give me a 5-question practice test${levelSuffix} with hints and step-by-step solutions at the end.`;
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard

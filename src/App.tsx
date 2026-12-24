@@ -39,6 +39,10 @@ function readStoredProfile(): UserProfile | null {
     ) {
       return {
         displayName: parsed.displayName.trim(),
+        educationLevel:
+          typeof parsed.educationLevel === 'string' && parsed.educationLevel.trim()
+            ? parsed.educationLevel.trim()
+            : undefined,
         createdAt: parsed.createdAt || new Date().toISOString(),
       };
     }
@@ -267,6 +271,37 @@ function createSampleTasks(): StudyTask[] {
   ];
 }
 
+function createSampleSessions(): StudySession[] {
+  const now = Date.now();
+  const day = 86400000;
+  return [
+    {
+      id: 'sess-sample-1',
+      subject: 'Calculus',
+      label: 'Chain rule practice problems',
+      minutes: 35,
+      mode: 'focus',
+      completedAt: new Date(now - day * 2).toISOString(),
+    },
+    {
+      id: 'sess-sample-2',
+      subject: 'Physics',
+      label: 'Velocity-time graphs review',
+      minutes: 25,
+      mode: 'focus',
+      completedAt: new Date(now - day * 1).toISOString(),
+    },
+    {
+      id: 'sess-sample-3',
+      subject: 'English',
+      label: 'Reading passage timing drill',
+      minutes: 16,
+      mode: 'stopwatch',
+      completedAt: new Date(now - day * 0.5).toISOString(),
+    },
+  ];
+}
+
 export default function App() {
   const { theme, setTheme, resolvedTheme } = useTheme();
 
@@ -404,6 +439,18 @@ export default function App() {
     if (tasks.length === 0) {
       applyTasks(createSampleTasks());
     }
+    if (sessions.length === 0) {
+      applySessions(createSampleSessions());
+    }
+  };
+
+  const handleTrySample = () => {
+    applyScores(createSampleScores());
+    applyTasks(createSampleTasks());
+    applySessions(createSampleSessions());
+    setShowLanding(false);
+    setActivePage('overview');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleClearAll = async () => {
@@ -518,6 +565,7 @@ export default function App() {
         {showSplash && <LoadingScreen onDone={handleSplashDone} />}
         <LandingPage
           onEnterApp={handleEnterApp}
+          onTrySample={handleTrySample}
           onOpenProfile={handleOpenProfile}
           user={user}
           theme={theme}
@@ -561,7 +609,9 @@ export default function App() {
             {pageMeta.title}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
-            {pageMeta.subtitle}
+            {activePage === 'overview' && user
+              ? `Welcome back, ${user.displayName}${user.educationLevel ? ` · ${user.educationLevel}` : ''}.`
+              : pageMeta.subtitle}
           </p>
         </div>
 
@@ -575,6 +625,9 @@ export default function App() {
             sessions={sessions}
             onNavigate={handleSelectPage}
             onToggleTask={handleToggleTask}
+            onTrySample={handleTrySample}
+            onOpenProfile={handleOpenProfile}
+            user={user}
           />
         )}
 
@@ -633,6 +686,7 @@ export default function App() {
             <PerformanceTrendChart scores={scores} />
             <StudyGuide
               history={history}
+              educationLevel={user?.educationLevel}
               onScheduleTopic={handleScheduleTopic}
             />
           </div>

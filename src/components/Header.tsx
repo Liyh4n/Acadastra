@@ -203,8 +203,14 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
             <button
               type="button"
               onClick={onOpenProfile}
-              title={user ? user.displayName : 'Set profile'}
-              aria-label={user ? `Edit profile (${user.displayName})` : 'Set profile'}
+              title={
+                user
+                  ? `${user.displayName}${user.educationLevel ? ` · ${user.educationLevel}` : ''}`
+                  : 'Add your name & educational level'
+              }
+              aria-label={
+                user ? `Edit profile (${user.displayName})` : 'Add your name and educational level'
+              }
               className="w-7 h-7 rounded-full bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]/50 text-[var(--text)] text-[11px] font-semibold inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               {user ? (
@@ -417,7 +423,9 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
                     {user ? user.displayName : 'Set profile'}
                   </p>
                   <p className="text-[11px] text-[var(--muted)] truncate">
-                    {user ? 'Edit profile' : 'Add your name'}
+                    {user
+                      ? user.educationLevel || 'Add educational level'
+                      : 'Add name & level'}
                   </p>
                 </div>
               </button>

@@ -1,10 +1,11 @@
-import React from 'react';
-import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, CheckCircle2, Circle, X } from 'lucide-react';
 import {
   ScoreEntry,
   StudySession,
   StudyTask,
   TopicHistory,
+  UserProfile,
   WorkspacePage,
 } from '../types.ts';
 import { AcademicOverview } from './AcademicOverview.tsx';
@@ -16,6 +17,9 @@ interface OverviewHubProps {
   sessions: StudySession[];
   onNavigate: (page: WorkspacePage) => void;
   onToggleTask: (id: string) => void;
+  onTrySample?: () => void;
+  onOpenProfile?: () => void;
+  user?: UserProfile | null;
 }
 
 function formatDueDate(isoDate: string): string {
@@ -35,7 +39,11 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
   sessions,
   onNavigate,
   onToggleTask,
+  onTrySample,
+  onOpenProfile,
+  user,
 }) => {
+  const [promptDismissed, setPromptDismissed] = useState(false);
   const upcomingTasks = [...tasks]
     .filter((t) => !t.completed)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
@@ -55,6 +63,9 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
     })
     .slice(0, 4);
 
+  const isEmpty =
+    scores.length === 0 && tasks.length === 0 && sessions.length === 0;
+
   return (
     <div className="space-y-10">
       <AcademicOverview
@@ -63,6 +74,48 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
         tasks={tasks}
         sessions={sessions}
       />
+
+      {isEmpty && onTrySample ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 px-4 border border-[var(--border)] bg-[var(--surface)] rounded-md text-xs">
+          <span className="text-[var(--muted)]">
+            Exploring as a guest? Load sample tasks, study sessions, and practice scores to see how everything fits together.
+          </span>
+          <button
+            type="button"
+            onClick={onTrySample}
+            className="font-semibold text-[var(--primary)] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Try sample
+          </button>
+        </div>
+      ) : (
+        !user &&
+        !promptDismissed &&
+        onOpenProfile && (
+          <div className="flex items-center justify-between gap-3 py-3 px-4 border border-[var(--border)] bg-[var(--surface)] rounded-md text-xs">
+            <span className="text-[var(--muted)]">
+              Add your name and educational level to personalize your workspace and practice test prompts.
+            </span>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="font-semibold text-[var(--primary)] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                Add profile
+              </button>
+              <button
+                type="button"
+                onClick={() => setPromptDismissed(true)}
+                className="text-[var(--muted)] hover:text-[var(--text)] cursor-pointer p-0.5"
+                aria-label="Dismiss"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )
+      )}
 
       {/* Flat Two-Column Agenda & Focus List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">

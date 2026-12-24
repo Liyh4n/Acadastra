@@ -1,19 +1,150 @@
 import React, { useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { ScoreEntry } from '../types.ts';
+import { analyzeBySubject, formatDuration } from '../analysis.ts';
 
 interface PerformanceTrendChartProps {
   scores: ScoreEntry[];
 }
 
+interface TrendPoint {
+  index: number;
+  dateLabel: string;
+  subject: string;
+  topic: string;
+  score: number;
+  total: number;
+  percentage: number;
+  durationMinutes?: number;
+}
+
+const StatusDot: React.FC<{ cx?: number; cy?: number; payload?: TrendPoint }> = ({
+  cx,
+  cy,
+  payload,
+}) => {
+  if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
+  const fill =
+    payload.percentage >= 80
+      ? 'var(--success)'
+      : payload.percentage >= 60
+        ? 'var(--primary)'
+        : 'var(--danger)';
+
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={4}
+      fill={fill}
+      stroke="var(--background)"
+      strokeWidth={2}
+    />
+  );
+};
+
+const TrendTooltip: React.FC<{
+  active?: boolean;
+  payload?: Array<{ payload: TrendPoint }>;
+}> = ({ active, payload }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0].payload;
+  const statusColor =
+    item.percentage >= 80
+      ? 'var(--success)'
+      : item.percentage >= 60
+        ? 'var(--primary)'
+        : 'var(--danger)';
+
+  return (
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-md shadow-sm p-2.5 text-xs text-[var(--text)] min-w-[170px]">
+      <p className="font-semibold leading-snug">
+        {item.subject}: {item.topic}
+      </p>
+      <p className="text-[11px] text-[var(--muted)] mb-1.5">{item.dateLabel}</p>
+      <div className="space-y-0.5 tabular-nums">
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--muted)]">Accuracy</span>
+          <span className="font-mono font-semibold" style={{ color: statusColor }}>
+            {item.percentage}% ({item.score}/{item.total})
+          </span>
+        </div>
+        {typeof item.durationMinutes === 'number' && item.durationMinutes > 0 && (
+          <div className="flex justify-between gap-4">
+            <span className="text-[var(--muted)]">Time</span>
+            <span className="font-mono">{item.durationMinutes} min</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const SubjectTooltip: React.FC<{
+  active?: boolean;
+  payload?: Array<{
+    payload: {
+      subject: string;
+      averageAccuracy: number;
+      totalMinutes: number;
+      avgMinutes: number | null;
+      attemptCount: number;
+      trend: string;
+    };
+  }>;
+  metric: 'accuracy' | 'time';
+}> = ({ active, payload, metric }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0].payload;
+
+  return (
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-md shadow-sm p-2.5 text-xs text-[var(--text)] min-w-[165px]">
+      <p className="font-semibold mb-1">{item.subject}</p>
+      <div className="space-y-0.5 tabular-nums">
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--muted)]">
+            {metric === 'accuracy' ? 'Average' : 'Total time'}
+          </span>
+          <span className="font-mono font-semibold text-[var(--primary)]">
+            {metric === 'accuracy'
+              ? `${item.averageAccuracy}%`
+              : formatDuration(item.totalMinutes)}
+          </span>
+        </div>
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--muted)]">Attempts</span>
+          <span className="font-mono">{item.attemptCount}</span>
+        </div>
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--muted)]">Trend</span>
+          <span>{item.trend}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
   scores,
 }) => {
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [barMetric, setBarMetric] = useState<'accuracy' | 'time'>('accuracy');
 
   const subjects = Array.from(new Set(scores.map((s) => s.subject)));
+  const subjectSummaries = analyzeBySubject(scores);
 
-  // Always sort chronologically (oldest -> newest) regardless of source ordering
   const chronological = [...scores].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
@@ -23,285 +154,212 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
       ? chronological
       : chronological.filter((s) => s.subject === selectedSubject);
 
-  const displayScores = filteredScores.slice(-12);
+  const displayData: TrendPoint[] = filteredScores.slice(-14).map((item, idx) => ({
+    index: idx + 1,
+    dateLabel: new Date(item.date).toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+    }),
+    subject: item.subject,
+    topic: item.topic,
+    score: item.score,
+    total: item.total,
+    percentage: item.percentage,
+    durationMinutes: item.durationMinutes,
+  }));
 
-  const width = 800;
-  const height = 260;
-  const padding = { top: 24, right: 32, bottom: 44, left: 48 };
-  const innerWidth = width - padding.left - padding.right;
-  const innerHeight = height - padding.top - padding.bottom;
-
-  const getY = (val: number) => {
-    const clamped = Math.max(0, Math.min(100, val));
-    return padding.top + innerHeight - (clamped / 100) * innerHeight;
-  };
-
-  const getX = (index: number) => {
-    if (displayScores.length <= 1) {
-      return padding.left + innerWidth / 2;
-    }
-    return padding.left + (index / (displayScores.length - 1)) * innerWidth;
-  };
-
-  let linePath = '';
-  let areaPath = '';
-
-  if (displayScores.length > 0) {
-    const points = displayScores.map((item, idx) => ({
-      x: getX(idx),
-      y: getY(item.percentage),
-    }));
-
-    linePath = points.reduce((acc, pt, i) => {
-      if (i === 0) return `M ${pt.x} ${pt.y}`;
-      const prev = points[i - 1];
-      const cx = (prev.x + pt.x) / 2;
-      return `${acc} C ${cx} ${prev.y}, ${cx} ${pt.y}, ${pt.x} ${pt.y}`;
-    }, '');
-
-    const firstPt = points[0];
-    const lastPt = points[points.length - 1];
-    areaPath = `${linePath} L ${lastPt.x} ${getY(0)} L ${firstPt.x} ${getY(0)} Z`;
-  }
+  const hasTimeData = subjectSummaries.some((s) => s.totalMinutes > 0);
 
   return (
-    <section
-      id="trends-section"
-      className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 transition-colors"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[var(--border)] mb-5 gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--text)]">
-            Performance Trend
-          </h2>
-          <p className="text-xs text-[var(--muted)] mt-0.5">
-            Chronological scores with 60% review and 80% mastery benchmarks
+    <section id="trends-section" className="space-y-8 pb-8 border-b border-[var(--border)]">
+      {displayData.length === 0 ? (
+        <div className="py-14 text-center text-xs text-[var(--muted)] border-t border-b border-[var(--border)]">
+          <p className="font-medium text-sm text-[var(--text)] mb-1">
+            No trend data yet
           </p>
-        </div>
-
-        {subjects.length > 1 && (
-          <div className="flex items-center gap-1 p-1 bg-[var(--background)] border border-[var(--border)] rounded-lg overflow-x-auto max-w-full">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSubject('all');
-                setHoveredIndex(null);
-              }}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                selectedSubject === 'all'
-                  ? 'bg-[var(--surface)] text-[var(--primary)] shadow-2xs'
-                  : 'text-[var(--muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              All Subjects
-            </button>
-            {subjects.map((sub) => (
-              <button
-                key={sub}
-                type="button"
-                onClick={() => {
-                  setSelectedSubject(sub);
-                  setHoveredIndex(null);
-                }}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  selectedSubject === sub
-                    ? 'bg-[var(--surface)] text-[var(--primary)] shadow-2xs'
-                    : 'text-[var(--muted)] hover:text-[var(--text)]'
-                }`}
-              >
-                {sub}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {displayScores.length === 0 ? (
-        <div className="h-48 flex flex-col items-center justify-center text-center text-[var(--muted)] bg-[var(--background)] rounded-lg border border-dashed border-[var(--border)] px-4">
-          <p className="text-sm font-medium text-[var(--text)]">
-            No score entries recorded yet
-          </p>
-          <p className="text-xs mt-1">
-            Submit your first score above to see your progress curve.
-          </p>
+          <p>Log a few practice attempts on the Scores page to see charts here.</p>
         </div>
       ) : (
-        <div className="relative w-full overflow-x-auto">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-auto min-w-[520px]"
-            role="img"
-            aria-label="Line chart of chronological practice scores"
-          >
-            <defs>
-              <linearGradient id="acadastraAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.28 }} />
-                <stop offset="100%" style={{ stopColor: 'var(--primary)', stopOpacity: 0.0 }} />
-              </linearGradient>
-            </defs>
-
-            {[0, 20, 40, 60, 80, 100].map((val) => {
-              const y = getY(val);
-              const isThreshold = val === 60 || val === 80;
-              return (
-                <g key={val}>
-                  <line
-                    x1={padding.left}
-                    y1={y}
-                    x2={width - padding.right}
-                    y2={y}
-                    style={{
-                      stroke:
-                        val === 80
-                          ? 'var(--success)'
-                          : val === 60
-                          ? 'var(--warning)'
-                          : 'var(--border)',
-                    }}
-                    strokeWidth={isThreshold ? 1.1 : 0.8}
-                    strokeDasharray={isThreshold ? '5,5' : undefined}
-                    opacity={isThreshold ? 0.8 : 0.7}
-                  />
-                  <text
-                    x={padding.left - 10}
-                    y={y + 4}
-                    textAnchor="end"
-                    className="text-[11px] font-mono tabular-nums"
-                    style={{ fill: 'var(--muted)' }}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
+          {/* Line Chart */}
+          <div className="xl:col-span-7 space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+              <h2 className="text-sm font-semibold text-[var(--text)]">
+                Accuracy over time
+              </h2>
+              {subjects.length > 1 && (
+                <div className="flex items-center gap-3 overflow-x-auto text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSubject('all')}
+                    className={`cursor-pointer whitespace-nowrap transition-colors ${
+                      selectedSubject === 'all'
+                        ? 'text-[var(--primary)] font-semibold'
+                        : 'text-[var(--muted)] hover:text-[var(--text)]'
+                    }`}
                   >
-                    {val}%
-                  </text>
-                </g>
-              );
-            })}
-
-            <text
-              x={width - padding.right}
-              y={getY(80) - 6}
-              textAnchor="end"
-              className="text-[10px] font-semibold"
-              style={{ fill: 'var(--success)' }}
-            >
-              Mastery (80%)
-            </text>
-            <text
-              x={width - padding.right}
-              y={getY(60) - 6}
-              textAnchor="end"
-              className="text-[10px] font-semibold"
-              style={{ fill: 'var(--warning)' }}
-            >
-              Review (60%)
-            </text>
-
-            {displayScores.length > 1 && (
-              <path d={areaPath} fill="url(#acadastraAreaGrad)" />
-            )}
-
-            {displayScores.length > 1 && (
-              <path
-                d={linePath}
-                fill="none"
-                style={{ stroke: 'var(--primary)' }}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            )}
-
-            {displayScores.map((item, idx) => {
-              const cx = getX(idx);
-              const cy = getY(item.percentage);
-              const isHovered = hoveredIndex === idx;
-              const pointColor =
-                item.percentage >= 80
-                  ? 'var(--success)'
-                  : item.percentage >= 60
-                  ? 'var(--primary)'
-                  : 'var(--danger)';
-
-              return (
-                <g
-                  key={item.id || idx}
-                  className="cursor-pointer"
-                  onMouseEnter={() => setHoveredIndex(idx)}
-                  onMouseLeave={() => setHoveredIndex(null)}
-                >
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={isHovered ? 6.5 : 4.5}
-                    style={{ fill: pointColor, stroke: 'var(--surface)' }}
-                    strokeWidth={2}
-                  />
-                  <text
-                    x={cx}
-                    y={height - padding.bottom + 18}
-                    textAnchor="middle"
-                    className="text-[10px]"
-                    style={{ fill: 'var(--muted)' }}
-                  >
-                    {item.topic.length > 12
-                      ? `${item.topic.slice(0, 10)}…`
-                      : item.topic}
-                  </text>
-                  <text
-                    x={cx}
-                    y={height - padding.bottom + 32}
-                    textAnchor="middle"
-                    className="text-[9px] font-mono tabular-nums"
-                    style={{ fill: 'var(--muted)' }}
-                    opacity={0.8}
-                  >
-                    #{idx + 1}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-
-          {hoveredIndex !== null && displayScores[hoveredIndex] && (
-            <div className="mt-3 p-3.5 bg-[var(--primary-light)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="font-semibold text-[var(--primary)]">
-                  Attempt #{hoveredIndex + 1}:
-                </span>{' '}
-                <span className="font-semibold">
-                  {displayScores[hoveredIndex].subject} —{' '}
-                  {displayScores[hoveredIndex].topic}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 tabular-nums">
-                <span className="font-mono font-semibold">
-                  {displayScores[hoveredIndex].score} /{' '}
-                  {displayScores[hoveredIndex].total} (
-                  {displayScores[hoveredIndex].percentage}%)
-                </span>
-                <span
-                  className="font-semibold"
-                  style={{
-                    color:
-                      displayScores[hoveredIndex].percentage >= 80
-                        ? 'var(--success)'
-                        : displayScores[hoveredIndex].percentage >= 60
-                        ? 'var(--primary)'
-                        : 'var(--danger)',
-                  }}
-                >
-                  {displayScores[hoveredIndex].percentage >= 80
-                    ? 'Good Progress'
-                    : displayScores[hoveredIndex].percentage >= 60
-                    ? 'Making Progress'
-                    : 'Needs Review'}
-                </span>
-                <span className="text-[var(--muted)]">
-                  {new Date(
-                    displayScores[hoveredIndex].date
-                  ).toLocaleDateString()}
-                </span>
-              </div>
+                    All
+                  </button>
+                  {subjects.map((sub) => (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => setSelectedSubject(sub)}
+                      className={`cursor-pointer whitespace-nowrap transition-colors ${
+                        selectedSubject === sub
+                          ? 'text-[var(--primary)] font-semibold'
+                          : 'text-[var(--muted)] hover:text-[var(--text)]'
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+
+            <div className="w-full h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={displayData}
+                  margin={{ top: 10, right: 16, bottom: 4, left: 0 }}
+                >
+                  <CartesianGrid
+                    stroke="var(--border)"
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="dateLabel"
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                    axisLine={{ stroke: 'var(--border)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    ticks={[0, 20, 40, 60, 80, 100]}
+                    tickFormatter={(v) => `${v}%`}
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={40}
+                  />
+                  <Tooltip content={<TrendTooltip />} />
+                  <ReferenceLine
+                    y={80}
+                    stroke="var(--success)"
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.75}
+                  />
+                  <ReferenceLine
+                    y={60}
+                    stroke="var(--warning)"
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.75}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="percentage"
+                    stroke="var(--primary)"
+                    strokeWidth={2}
+                    dot={<StatusDot />}
+                    activeDot={{ r: 6, stroke: 'var(--background)', strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="text-[11px] text-[var(--muted)]">
+              Dashed guides mark 60% review and 80% target thresholds.
+            </p>
+          </div>
+
+          {/* Bar Chart */}
+          <div className="xl:col-span-5 space-y-4">
+            <div className="flex items-baseline justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+              <h2 className="text-sm font-semibold text-[var(--text)]">
+                By subject
+              </h2>
+              {hasTimeData && (
+                <div className="flex items-center gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setBarMetric('accuracy')}
+                    className={`cursor-pointer whitespace-nowrap transition-colors ${
+                      barMetric === 'accuracy'
+                        ? 'text-[var(--primary)] font-semibold'
+                        : 'text-[var(--muted)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    Accuracy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBarMetric('time')}
+                    className={`cursor-pointer whitespace-nowrap transition-colors ${
+                      barMetric === 'time'
+                        ? 'text-[var(--primary)] font-semibold'
+                        : 'text-[var(--muted)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    Minutes
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="w-full h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={subjectSummaries}
+                  margin={{ top: 10, right: 12, bottom: 4, left: 0 }}
+                >
+                  <CartesianGrid
+                    stroke="var(--border)"
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="subject"
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                    axisLine={{ stroke: 'var(--border)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={barMetric === 'accuracy' ? [0, 100] : [0, 'auto']}
+                    tickFormatter={(v) =>
+                      barMetric === 'accuracy' ? `${v}%` : `${v}m`
+                    }
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={42}
+                  />
+                  <Tooltip content={<SubjectTooltip metric={barMetric} />} />
+                  <Bar
+                    dataKey={
+                      barMetric === 'accuracy' ? 'averageAccuracy' : 'totalMinutes'
+                    }
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={44}
+                    isAnimationActive={false}
+                  >
+                    {subjectSummaries.map((entry) => {
+                      const fill =
+                        barMetric === 'time'
+                          ? 'var(--primary)'
+                          : entry.averageAccuracy >= 80
+                            ? 'var(--success)'
+                            : entry.averageAccuracy >= 60
+                              ? 'var(--primary)'
+                              : 'var(--danger)';
+                      return <Cell key={entry.subject} fill={fill} />;
+                    })}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       )}
     </section>

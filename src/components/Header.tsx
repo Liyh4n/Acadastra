@@ -1,233 +1,430 @@
 import React, { useState } from 'react';
-import { Check, Home, Pencil, Plus, Share2, Sparkles, User } from 'lucide-react';
-import { UserProfile } from '../types.ts';
+import {
+  BarChart3,
+  Calendar,
+  Check,
+  ClipboardEdit,
+  ExternalLink,
+  LayoutDashboard,
+  ListTodo,
+  Menu,
+  Plus,
+  Share2,
+  Timer,
+  User,
+  X,
+} from 'lucide-react';
+import { GEMINI_APP_URL, UserProfile, WorkspacePage } from '../types.ts';
 import { ThemeToggle } from './ThemeToggle.tsx';
 import { Theme } from '../useTheme.ts';
 import { AcadastraLogo } from './AcadastraLogo.tsx';
 
-interface HeaderProps {
+interface AppShellNavProps {
+  activePage: WorkspacePage;
+  onSelectPage: (page: WorkspacePage) => void;
   onGoHome: () => void;
   onOpenScoreForm: () => void;
-  onOpenAiModal: () => void;
   user: UserProfile | null;
   onOpenProfile: () => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
   resolvedTheme: 'light' | 'dark';
+  timerStatus?: { running: boolean; display: string } | null;
+  pendingTaskCount: number;
 }
 
-export const Header: React.FC<HeaderProps> = ({
+const NAV_ITEMS: Array<{
+  id: WorkspacePage;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'planner', label: 'Planner', icon: ListTodo },
+  { id: 'calendar', label: 'Calendar', icon: Calendar },
+  { id: 'timer', label: 'Timer', icon: Timer },
+  { id: 'scores', label: 'Scores', icon: ClipboardEdit },
+  { id: 'insights', label: 'Insights', icon: BarChart3 },
+];
+
+export const PAGE_TITLES: Record<WorkspacePage, { title: string; subtitle: string }> = {
+  overview: {
+    title: 'Overview',
+    subtitle: 'Your schedule, recent progress, and next priorities.',
+  },
+  planner: {
+    title: 'Planner',
+    subtitle: 'Organize study tasks with due dates and estimated times.',
+  },
+  calendar: {
+    title: 'Calendar',
+    subtitle: 'Review your month and schedule tasks directly on any day.',
+  },
+  timer: {
+    title: 'Timer',
+    subtitle: 'Focus countdown or open-ended stopwatch for study sessions.',
+  },
+  scores: {
+    title: 'Scores',
+    subtitle: 'Log practice attempts and browse your history.',
+  },
+  insights: {
+    title: 'Insights',
+    subtitle: 'Track subject trends and decide what to review next.',
+  },
+};
+
+export const AppShellNav: React.FC<AppShellNavProps> = ({
+  activePage,
+  onSelectPage,
   onGoHome,
   onOpenScoreForm,
-  onOpenAiModal,
   user,
   onOpenProfile,
   theme,
   setTheme,
   resolvedTheme,
+  timerStatus,
+  pendingTaskCount,
 }) => {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const handleNav = (page: WorkspacePage) => {
+    onSelectPage(page);
+    setMobileOpen(false);
+  };
+
   const handleShare = () => {
-    const url = window.location.href;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard
-        .writeText(url)
+        .writeText(window.location.href)
         .then(() => {
           setCopied(true);
-          setTimeout(() => setCopied(false), 2200);
+          setTimeout(() => setCopied(false), 2000);
         })
         .catch(() => {});
     }
   };
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
-    <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)] transition-colors">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-6">
-        {/* Zone 1: Single-element brand wordmark (returns to Front Page) */}
-        <button
-          type="button"
-          onClick={onGoHome}
-          className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--primary)] whitespace-nowrap shrink-0 hover:opacity-85 transition-opacity cursor-pointer"
-          title="Back to Front Page"
-        >
-          <AcadastraLogo className="w-7 h-7 shrink-0" />
-          <span>Acadastra</span>
-        </button>
-
-        {/* Zone 2: Clean single-line section navigation */}
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[var(--muted)]">
+    <>
+      {/* Desktop & Tablet Top Panel (md+) */}
+      <header className="hidden md:block sticky top-0 z-30 h-14 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)] transition-colors">
+        <div className="max-w-5xl h-full mx-auto px-5 sm:px-8 flex items-center justify-between gap-3">
+          {/* Brand */}
           <button
             type="button"
             onClick={onGoHome}
-            className="whitespace-nowrap shrink-0 hover:text-[var(--text)] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            className="inline-flex items-center gap-2 text-[15px] font-bold tracking-tight text-[var(--primary)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+            title="Acadastra"
           >
-            <Home className="w-3.5 h-3.5" />
-            <span>Home</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection('overview-section')}
-            className="whitespace-nowrap shrink-0 hover:text-[var(--text)] transition-colors cursor-pointer"
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection('trends-section')}
-            className="whitespace-nowrap shrink-0 hover:text-[var(--text)] transition-colors cursor-pointer"
-          >
-            Trends
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection('guide-section')}
-            className="whitespace-nowrap shrink-0 hover:text-[var(--text)] transition-colors cursor-pointer"
-          >
-            Study Guide
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection('history-section')}
-            className="whitespace-nowrap shrink-0 hover:text-[var(--text)] transition-colors cursor-pointer"
-          >
-            History
-          </button>
-        </nav>
-
-        {/* Zone 3: Theme, Workspace Actions, Account */}
-        <div className="flex items-center gap-2 shrink-0">
-          <ThemeToggle
-            theme={theme}
-            setTheme={setTheme}
-            resolvedTheme={resolvedTheme}
-          />
-
-          <button
-            type="button"
-            onClick={onOpenAiModal}
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[var(--primary)] bg-[var(--primary-light)] hover:opacity-90 border border-[var(--border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5"
-            title="Open AI Study Guide and Practice Quiz Studio"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">AI Studio</span>
+            <AcadastraLogo className="w-6 h-6 shrink-0" />
+            <span>Acadastra</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleShare}
-            className="hidden sm:inline-flex px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer items-center gap-1.5"
-            title="Copy link"
+          {/* Horizontal Navigation */}
+          <nav
+            className="flex items-center h-full gap-0.5 lg:gap-1"
+            aria-label="Workspace navigation"
           >
-            {copied ? (
-              <>
+            {NAV_ITEMS.map((item) => {
+              const isActive = activePage === item.id;
+              const showLiveTimer = item.id === 'timer' && timerStatus?.running;
+              const showTaskCount = item.id === 'planner' && pendingTaskCount > 0;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNav(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative h-full px-2 lg:px-2.5 inline-flex items-center gap-1.5 text-[13px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'text-[var(--primary)] font-semibold'
+                      : 'text-[var(--muted)] hover:text-[var(--text)] font-medium'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {showLiveTimer && (
+                    <span className="font-mono text-[11px] font-semibold text-[var(--primary)] tabular-nums">
+                      {timerStatus.display}
+                    </span>
+                  )}
+                  {!showLiveTimer && showTaskCount && (
+                    <span className="hidden lg:inline font-mono text-[11px] text-[var(--muted)] tabular-nums">
+                      {pendingTaskCount}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-1.5 bottom-0 h-[2px] bg-[var(--primary)] rounded-t-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Utility Controls */}
+          <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+            <a
+              href={GEMINI_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open AI Studio"
+              aria-label="Open AI Studio"
+              className="p-1.5 lg:px-2 lg:py-1.5 rounded-md text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-subtle)] transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">AI Studio</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              title={copied ? 'Link copied' : 'Copy link'}
+              aria-label={copied ? 'Link copied' : 'Copy link'}
+              className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer shrink-0"
+            >
+              {copied ? (
                 <Check className="w-3.5 h-3.5 text-[var(--success)]" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
+              ) : (
                 <Share2 className="w-3.5 h-3.5" />
-                <span>Share</span>
-              </>
-            )}
-          </button>
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={onOpenScoreForm}
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Record</span>
-          </button>
+            <ThemeToggle
+              theme={theme}
+              setTheme={setTheme}
+              resolvedTheme={resolvedTheme}
+              labelBreakpoint="xl"
+            />
 
-          <div className="border-l border-[var(--border)] pl-2.5 ml-0.5 flex items-center">
-            {user ? (
-              <button
-                type="button"
-                onClick={onOpenProfile}
-                className="flex items-center gap-2 rounded-lg hover:bg-[var(--surface-subtle)] p-1 pr-1.5 transition-colors cursor-pointer"
-                title={`Edit profile (${user.displayName} · ${user.educationLevel})`}
-              >
-                <div className="w-8 h-8 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--border)]">
-                  {user.displayName.charAt(0).toUpperCase()}
-                </div>
-                <div className="hidden md:block text-left text-xs leading-tight">
-                  <span className="block font-semibold text-[var(--text)] truncate max-w-[110px]">
-                    {user.displayName}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[var(--muted)]">
-                    <Pencil className="w-2.5 h-2.5" />
-                    <span>Edit Profile</span>
-                  </span>
-                </div>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenProfile}
-                className="px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] hover:text-[var(--primary)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
-              >
-                <User className="w-3.5 h-3.5" />
-                <span>Set Profile</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              title={user ? user.displayName : 'Set profile'}
+              aria-label={user ? `Edit profile (${user.displayName})` : 'Set profile'}
+              className="w-7 h-7 rounded-full bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]/50 text-[var(--text)] text-[11px] font-semibold inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              {user ? (
+                user.displayName.charAt(0).toUpperCase()
+              ) : (
+                <User className="w-3.5 h-3.5 text-[var(--muted)]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenScoreForm}
+              className="px-2.5 lg:px-3 py-1.5 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span className="lg:hidden">Log</span>
+              <span className="hidden lg:inline">Log Attempt</span>
+            </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Compact mobile navigation row */}
-      <div className="flex lg:hidden px-4 py-2 border-t border-[var(--border)] overflow-x-auto gap-5 text-xs font-medium text-[var(--muted)] bg-[var(--surface-subtle)]">
+      {/* Mobile Compact Header (< md) */}
+      <header className="md:hidden sticky top-0 z-30 h-14 px-4 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="p-1.5 -ml-1.5 text-[var(--text)] hover:bg-[var(--surface-subtle)] rounded-md cursor-pointer"
+            aria-label="Open navigation"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <span className="text-sm font-semibold text-[var(--text)] truncate">
+            {PAGE_TITLES[activePage].title}
+          </span>
+          {timerStatus?.running && activePage !== 'timer' && (
+            <button
+              type="button"
+              onClick={() => handleNav('timer')}
+              className="font-mono text-[11px] font-semibold text-[var(--primary)] tabular-nums shrink-0 cursor-pointer"
+            >
+              {timerStatus.display}
+            </button>
+          )}
+        </div>
+
         <button
           type="button"
-          onClick={onGoHome}
-          className="whitespace-nowrap hover:text-[var(--primary)] cursor-pointer"
+          onClick={onOpenScoreForm}
+          className="px-2.5 py-1.5 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1 shrink-0"
         >
-          Home
+          <Plus className="w-3.5 h-3.5" />
+          <span>Log</span>
         </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('overview-section')}
-          className="whitespace-nowrap hover:text-[var(--primary)] cursor-pointer"
-        >
-          Overview
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('score-form-section')}
-          className="whitespace-nowrap hover:text-[var(--primary)] cursor-pointer"
-        >
-          Record Score
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('trends-section')}
-          className="whitespace-nowrap hover:text-[var(--primary)] cursor-pointer"
-        >
-          Trends
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('guide-section')}
-          className="whitespace-nowrap hover:text-[var(--primary)] cursor-pointer"
-        >
-          Study Guide
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('history-section')}
-          className="whitespace-nowrap hover:text-[var(--primary)] cursor-pointer"
-        >
-          History
-        </button>
-      </div>
-    </header>
+      </header>
+
+      {/* Mobile Slide-Over Sidebar Drawer (< md) */}
+      {mobileOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/40"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[82vw] bg-[var(--sidebar)] border-r border-[var(--border)] h-full z-10 shadow-xl flex flex-col">
+            {/* Brand */}
+            <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onGoHome();
+                }}
+                className="inline-flex items-center gap-2 text-[15px] font-bold tracking-tight text-[var(--primary)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap"
+              >
+                <AcadastraLogo className="w-6 h-6 shrink-0" />
+                <span>Acadastra</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="p-1 text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+                aria-label="Close navigation"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Primary Action */}
+            <div className="px-3 pt-4 pb-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenScoreForm();
+                  setMobileOpen(false);
+                }}
+                className="w-full py-2 px-3 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Log Attempt</span>
+              </button>
+            </div>
+
+            {/* Pages */}
+            <nav
+              className="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto"
+              aria-label="Mobile navigation"
+            >
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activePage === item.id;
+                const showLiveTimer = item.id === 'timer' && timerStatus?.running;
+                const showTaskCount = item.id === 'planner' && pendingTaskCount > 0;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-[13px] transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[var(--primary-light)] text-[var(--primary)] font-semibold'
+                        : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-subtle)] font-medium'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5 truncate">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          isActive ? 'text-[var(--primary)]' : 'opacity-75'
+                        }`}
+                      />
+                      <span>{item.label}</span>
+                    </span>
+
+                    {showLiveTimer && (
+                      <span className="font-mono text-[11px] font-semibold text-[var(--primary)] tabular-nums shrink-0">
+                        {timerStatus.display}
+                      </span>
+                    )}
+                    {!showLiveTimer && showTaskCount && (
+                      <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums shrink-0">
+                        {pendingTaskCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              <div className="my-3 mx-2.5 border-t border-[var(--border)]" />
+
+              <a
+                href={GEMINI_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-subtle)] transition-colors"
+              >
+                <ExternalLink className="w-4 h-4 opacity-75 shrink-0" />
+                <span>AI Studio</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 text-[var(--success)] shrink-0" />
+                    <span className="text-[var(--success)]">Link copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-4 h-4 opacity-75 shrink-0" />
+                    <span>Copy link</span>
+                  </>
+                )}
+              </button>
+            </nav>
+
+            {/* Bottom Profile + Theme */}
+            <div className="p-3 border-t border-[var(--border)] space-y-2.5 shrink-0">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-medium text-[var(--muted)]">
+                  Appearance
+                </span>
+                <ThemeToggle
+                  theme={theme}
+                  setTheme={setTheme}
+                  resolvedTheme={resolvedTheme}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenProfile();
+                  setMobileOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-2 py-2 rounded-md hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer text-left"
+              >
+                <div className="w-7 h-7 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                  {user ? (
+                    user.displayName.charAt(0).toUpperCase()
+                  ) : (
+                    <User className="w-3.5 h-3.5 text-[var(--muted)]" />
+                  )}
+                </div>
+                <div className="min-w-0 leading-tight">
+                  <p className="text-xs font-semibold text-[var(--text)] truncate">
+                    {user ? user.displayName : 'Set profile'}
+                  </p>
+                  <p className="text-[11px] text-[var(--muted)] truncate">
+                    {user ? 'Edit profile' : 'Add your name'}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

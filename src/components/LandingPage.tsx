@@ -1,12 +1,11 @@
 import React from 'react';
 import {
   ArrowRight,
-  Camera,
+  CalendarCheck,
   CheckCircle2,
-  GraduationCap,
+  ClipboardEdit,
   LineChart,
-  Sparkles,
-  UserCheck,
+  Timer,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle.tsx';
 import { Theme } from '../useTheme.ts';
@@ -26,54 +25,31 @@ interface LandingPageProps {
 const STEPS = [
   {
     number: '01',
-    title: 'Set your name & grade',
+    title: 'Plan your study tasks',
     description:
-      'Enter your name and grade level (Grade 1 to 4th Year College). Saved right on this device—no sign-up needed.',
-    icon: UserCheck,
+      'Add subjects, due dates, priorities, and time estimates in the Planner, or drop tasks directly onto any day in the Calendar.',
+    icon: CalendarCheck,
   },
   {
     number: '02',
-    title: 'Log or scan any score',
+    title: 'Focus with the study timer',
     description:
-      'Enter a quiz or upload a photo from any subject—math, science, English, history, and more.',
-    icon: Camera,
+      'Start a countdown session or an open-ended stopwatch. Your timer keeps running while you switch between pages.',
+    icon: Timer,
   },
   {
     number: '03',
-    title: 'Spot real weak areas',
+    title: 'Log practice attempts',
     description:
-      'Check your trend chart and prioritized study list to see what needs review first.',
-    icon: LineChart,
+      'Record your score, total items, time spent, and date after any quiz, worksheet, or review session.',
+    icon: ClipboardEdit,
   },
   {
     number: '04',
-    title: 'Practice with Gemini AI',
+    title: 'Review trends & focus areas',
     description:
-      'Generate level-matched study guides, drills, and quizzes on any topic, then save your new score.',
-    icon: Sparkles,
-  },
-];
-
-const LEVEL_TIERS = [
-  {
-    group: 'Elementary',
-    range: 'Grade 1 – Grade 6',
-    detail: 'Clear, friendly wording with concrete examples and foundational arithmetic or reading practice.',
-  },
-  {
-    group: 'Junior High',
-    range: 'Grade 7 – Grade 10',
-    detail: 'Structured step-by-step problem solving across algebra, science, and core high school subjects.',
-  },
-  {
-    group: 'Senior High',
-    range: 'Grade 11 – Grade 12',
-    detail: 'Exam-focused review with multi-step reasoning, formulas, and concept connections.',
-  },
-  {
-    group: 'College',
-    range: '1st – 4th Year College',
-    detail: 'University-level rigor featuring derivations, deeper analysis, and higher-order challenges.',
+      'Check subject accuracy charts and prioritized topics in Insights—and jump straight to Gemini AI when you need a practice test.',
+    icon: LineChart,
   },
 ];
 
@@ -94,22 +70,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text)] transition-colors duration-200">
-      {/* Top Bar — clean 3-zone contract */}
-      <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)] transition-colors">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 bg-[var(--background)]/95 backdrop-blur-sm border-b border-[var(--border)] transition-colors">
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4 sm:gap-8">
           <a
             href="#top"
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--primary)] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-[var(--primary)] whitespace-nowrap shrink-0"
           >
-            <AcadastraLogo className="w-7 h-7 shrink-0" />
+            <AcadastraLogo className="w-6 h-6 shrink-0" />
             <span>Acadastra</span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--muted)]">
+          <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[var(--muted)]">
             <button
               type="button"
               onClick={() => scrollTo('about-acadastra')}
@@ -122,14 +98,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => scrollTo('how-it-works')}
               className="hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              How It Works
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('grade-levels')}
-              className="hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Grade Levels
+              How it works
             </button>
             {!user && (
               <button
@@ -137,7 +106,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onClick={onOpenProfile}
                 className="hover:text-[var(--text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Set Profile
+                Set name
               </button>
             )}
           </nav>
@@ -151,7 +120,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={onEnterApp}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5"
+              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
             >
               <span>Open App</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -161,101 +130,89 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       <main id="top" className="flex-1">
-        {/* Hero Section (clean typographic layout without photo) */}
+        {/* Hero Section */}
         <section
           id="about-acadastra"
-          className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-14 sm:pt-20 sm:pb-20"
+          className="max-w-5xl mx-auto px-5 sm:px-8 pt-16 pb-14 sm:pt-24 sm:pb-20"
         >
-          <div className="max-w-3xl mx-auto text-center flex flex-col items-center">
-            <AcadastraLogo className="w-16 h-16 sm:w-20 sm:h-20 text-[var(--primary)] mb-5" />
+          <div className="max-w-2xl mx-auto text-center flex flex-col items-center">
+            <AcadastraLogo className="w-14 h-14 sm:w-16 sm:h-16 text-[var(--primary)] mb-6" />
 
-            <p className="text-xs font-semibold text-[var(--primary)] tracking-wide mb-3">
-              Academic progress &amp; guided study
+            <p className="text-xs font-medium text-[var(--primary)] tracking-wide mb-3">
+              Personal study planner
             </p>
 
             <h1
               className="font-bold tracking-tight text-[var(--text)] leading-[1.08] mb-5"
               style={{
-                fontSize: 'clamp(2.25rem, 4.4vw, 3.6rem)',
+                fontSize: 'clamp(2.2rem, 4.3vw, 3.4rem)',
                 textWrap: 'balance',
               }}
             >
-              Turn practice scores into a clear study plan.
+              Plan smarter. Master every subject.
             </h1>
 
-            <p className="text-base sm:text-[17px] leading-relaxed text-[var(--muted)] max-w-[62ch] mb-9">
-              Acadastra helps you improve your grades by turning your practice
-              scores into a clear study plan. Track every quiz or activity
-              across subjects to spot real weak areas—not just one-off
-              mistakes. Instead of vague advice, Acadastra shows you exactly
-              what to review next and why, backed by your own progress data.
+            <p className="text-base leading-relaxed text-[var(--muted)] max-w-[56ch] mb-8">
+              Acadastra brings your study tasks, calendar, focus timer, practice
+              scores, and subject trends together in one calm workspace. Know
+              what to study next and walk into every exam prepared.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={onEnterApp}
-                className="px-6 py-3 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
+                className="px-5 py-2.5 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-md transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
               >
-                <span>Proceed to Main Workspace</span>
+                <span>Open workspace</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              {user ? (
-                <button
-                  type="button"
-                  onClick={onOpenProfile}
-                  className="px-5 py-3 text-sm font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:text-[var(--primary)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <span>
-                    {user.displayName} · {user.educationLevel}
-                  </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onOpenProfile}
-                  className="px-5 py-3 text-sm font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:text-[var(--primary)] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Set Name &amp; Grade
-                </button>
-              )}
-            </div>
-
-            <div className="mt-8 pt-6 border-t border-[var(--border)] w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[var(--muted)]">
-              <span>Grade 1 to 4th Year College</span>
-              <span aria-hidden="true">·</span>
-              <span>Saved on this device · No sign-up needed</span>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="px-4 py-2.5 text-sm font-medium text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {user ? user.displayName : 'Set your name'}
+              </button>
             </div>
           </div>
 
-          {/* Full-width quiet summary row below the hero */}
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 border-t border-b border-[var(--border)] divide-y md:divide-y-0 md:divide-x divide-[var(--border)]">
-            <div className="py-6 md:pr-8">
+          {/* Quiet flat summary strip */}
+          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 border-t border-b border-[var(--border)] divide-y md:divide-y-0 md:divide-x divide-[var(--border)]">
+            <div className="py-5 md:pr-6">
               <p className="text-xs font-medium text-[var(--muted)] mb-1">
-                Every subject covered
+                Schedule &amp; focus
               </p>
-              <p className="text-lg font-semibold text-[var(--text)]">
-                Math, science, English, history, languages &amp; more
+              <p className="text-sm font-semibold text-[var(--text)]">
+                Task planner, monthly calendar, and built-in study timer
               </p>
             </div>
-            <div className="py-6 md:pl-8">
+            <div className="py-5 md:px-6">
               <p className="text-xs font-medium text-[var(--muted)] mb-1">
-                Adaptive difficulty
+                Score tracking
               </p>
-              <p className="text-lg font-semibold text-[var(--text)]">
-                16 levels from Grade 1 to 4th Year College
+              <p className="text-sm font-semibold text-[var(--text)]">
+                Log attempts with accuracy percentages and study time
+              </p>
+            </div>
+            <div className="py-5 md:pl-6">
+              <p className="text-xs font-medium text-[var(--muted)] mb-1">
+                Clear priorities
+              </p>
+              <p className="text-sm font-semibold text-[var(--text)]">
+                Subject trend charts and focused recommendations
               </p>
             </div>
           </div>
         </section>
 
-        {/* How to Use */}
+        {/* How to Use Acadastra — centered vertical stack */}
         <section
           id="how-it-works"
-          className="bg-[var(--surface)] border-t border-b border-[var(--border)] transition-colors"
+          className="bg-[var(--surface)] border-t border-[var(--border)] transition-colors"
         >
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+          <div className="max-w-3xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
             <div className="mb-8">
               <h2
                 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] mb-2"
@@ -263,12 +220,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               >
                 How to use Acadastra
               </h2>
-              <p className="text-sm sm:text-base text-[var(--muted)]">
-                Four quick steps for any class or topic.
+              <p className="text-sm text-[var(--muted)]">
+                Four straightforward steps for any subject or exam.
               </p>
             </div>
 
-            <ol className="max-w-3xl divide-y divide-[var(--border)] border-t border-[var(--border)]">
+            <ol className="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
               {STEPS.map((step) => {
                 const Icon = step.icon;
                 return (
@@ -276,16 +233,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     key={step.number}
                     className="flex items-start gap-4 sm:gap-6 py-5 sm:py-6"
                   >
-                    <div className="flex items-center gap-2.5 shrink-0 pt-0.5 text-[var(--primary)]">
-                      <span className="font-mono text-xs font-semibold tabular-nums w-6">
+                    <div className="flex items-center gap-3 shrink-0 pt-0.5 text-[var(--primary)]">
+                      <span className="font-mono text-xs font-semibold tabular-nums w-5">
                         {step.number}
                       </span>
-                      <span className="w-9 h-9 rounded-lg bg-[var(--primary-light)] flex items-center justify-center">
-                        <Icon className="w-4 h-4" aria-hidden="true" />
-                      </span>
+                      <Icon className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 space-y-1">
-                      <h3 className="text-base font-semibold text-[var(--text)] leading-snug">
+                      <h3 className="text-[15px] font-semibold text-[var(--text)] leading-snug">
                         {step.title}
                       </h3>
                       <p className="text-sm text-[var(--muted)] leading-relaxed">
@@ -297,10 +252,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               })}
             </ol>
 
-            <div className="pt-6 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-4">
-              <p className="text-sm text-[var(--muted)] inline-flex items-center gap-2">
+            <div className="pt-6 flex flex-wrap items-center justify-between gap-4">
+              <p className="text-xs sm:text-sm text-[var(--muted)] inline-flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[var(--success)] shrink-0" />
-                <span>Works with any subject using Gemini AI.</span>
+                <span>Everything you need to keep your study weeks calm and structured.</span>
               </p>
               <button
                 type="button"
@@ -313,77 +268,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
         </section>
-
-        {/* Grade & Educational Levels */}
-        <section
-          id="grade-levels"
-          className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-5">
-              <p className="text-xs font-semibold text-[var(--primary)] tracking-wide mb-2">
-                Built for your stage
-              </p>
-              <h2
-                className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] mb-4"
-                style={{ textWrap: 'balance' }}
-              >
-                One study companion from Grade 1 to 4th Year College
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed mb-6">
-                Pick your current grade or college year once—no account needed.
-                Acadastra saves it on this device and passes it to its AI tutor
-                so every study guide, drill, quiz, and paper scan matches your
-                classroom level.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={onOpenProfile}
-                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
-                >
-                  <GraduationCap className="w-4 h-4" />
-                  <span>{user ? 'Update Name & Grade' : 'Set Name & Grade'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onEnterApp}
-                  className="px-5 py-2.5 text-sm font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)]/50 hover:text-[var(--primary)] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Open Main Page
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-8 pt-2">
-              {LEVEL_TIERS.map((tier) => (
-                <div
-                  key={tier.group}
-                  className="pb-6 border-b border-[var(--border)]"
-                >
-                  <p className="text-xs font-mono font-medium text-[var(--primary)] mb-1">
-                    {tier.range}
-                  </p>
-                  <h3 className="text-base font-semibold text-[var(--text)] mb-2">
-                    {tier.group}
-                  </h3>
-                  <p className="text-sm text-[var(--muted)] leading-relaxed">
-                    {tier.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
       </main>
 
       {/* Quiet Footer */}
-      <footer className="bg-[var(--surface)] border-t border-[var(--border)] py-6 transition-colors">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--muted)]">
-          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-            <span className="font-medium text-[var(--text)]">
-              Acadastra
-            </span>
+      <footer className="bg-[var(--background)] border-t border-[var(--border)] py-6 transition-colors">
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--muted)]">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
+            <span className="font-semibold text-[var(--primary)]">Acadastra</span>
             <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
               ·
             </span>
@@ -395,14 +286,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => scrollTo('how-it-works')}
               className="hover:text-[var(--text)] transition-colors cursor-pointer"
             >
-              How It Works
+              How it works
             </button>
             <button
               type="button"
               onClick={onEnterApp}
               className="hover:text-[var(--text)] transition-colors cursor-pointer"
             >
-              Main Workspace
+              Open workspace
             </button>
           </div>
         </div>

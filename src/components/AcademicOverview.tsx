@@ -1,14 +1,19 @@
 import React from 'react';
-import { ScoreEntry, TopicHistory } from '../types.ts';
+import { ScoreEntry, StudySession, StudyTask, TopicHistory } from '../types.ts';
+import { formatDuration } from '../analysis.ts';
 
 interface AcademicOverviewProps {
   scores: ScoreEntry[];
   history: TopicHistory[];
+  tasks: StudyTask[];
+  sessions?: StudySession[];
 }
 
 export const AcademicOverview: React.FC<AcademicOverviewProps> = ({
   scores,
   history,
+  tasks,
+  sessions = [],
 }) => {
   const average = scores.length
     ? Math.round(
@@ -17,7 +22,12 @@ export const AcademicOverview: React.FC<AcademicOverviewProps> = ({
     : 0;
 
   const reviewCount = history.filter((item) => item.latest < 80).length;
-  const goodProgressCount = history.filter((item) => item.latest >= 80).length;
+  const totalMinutes =
+    scores.reduce((sum, item) => sum + (item.durationMinutes || 0), 0) +
+    sessions.reduce((sum, item) => sum + item.minutes, 0);
+
+  const pendingTasks = tasks.filter((t) => !t.completed).length;
+  const completedTasks = tasks.filter((t) => t.completed).length;
 
   const latestDate = scores.length
     ? scores.reduce((max, item) => {
@@ -27,72 +37,64 @@ export const AcademicOverview: React.FC<AcademicOverviewProps> = ({
     : 0;
 
   return (
-    <section id="overview-section">
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4">
-        <h2 className="text-xl font-bold text-[var(--text)] tracking-tight">
-          Academic Overview
-        </h2>
-        <div className="text-xs text-[var(--muted)] flex flex-wrap items-center gap-2 tabular-nums">
-          <span>{history.length} topics</span>
-          <span aria-hidden="true">·</span>
-          <span>{goodProgressCount} on track</span>
-          <span aria-hidden="true">·</span>
-          <span>{reviewCount} to review</span>
+    <section
+      id="overview-section"
+      className="grid grid-cols-2 lg:grid-cols-4 border-t border-b border-[var(--border)] divide-y sm:divide-y-0 lg:divide-x divide-[var(--border)]"
+    >
+      <div className="py-5 pr-6 lg:pr-8">
+        <p className="text-xs font-medium text-[var(--muted)] mb-1.5">
+          Average accuracy
+        </p>
+        <p className="text-3xl font-semibold tracking-tight text-[var(--text)] tabular-nums">
+          {average}%
+        </p>
+        <div className="w-28 bg-[var(--surface-subtle)] h-1.5 rounded-full overflow-hidden mt-3">
+          <div
+            className="bg-[var(--primary)] h-full transition-all duration-300 rounded-full"
+            style={{ width: `${Math.min(100, Math.max(0, average))}%` }}
+          />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 transition-colors">
-          <p className="text-xs font-medium text-[var(--muted)] mb-2">
-            Average practice score
-          </p>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-3xl font-bold text-[var(--text)] tabular-nums">
-              {average}%
-            </h3>
-            <span className="text-xs text-[var(--muted)]">overall</span>
-          </div>
-          <div className="w-full bg-[var(--primary-light)] h-2 rounded-full overflow-hidden mt-3.5">
-            <div
-              className="bg-[var(--primary)] h-full transition-all duration-300 rounded-full"
-              style={{ width: `${Math.min(100, Math.max(0, average))}%` }}
-            />
-          </div>
-        </div>
+      <div className="py-5 pl-6 lg:px-8 sm:border-l border-[var(--border)] lg:border-l-0">
+        <p className="text-xs font-medium text-[var(--muted)] mb-1.5">
+          Practice attempts
+        </p>
+        <p className="text-3xl font-semibold tracking-tight text-[var(--text)] tabular-nums">
+          {scores.length}
+        </p>
+        <p className="text-xs text-[var(--muted)] mt-2.5 tabular-nums">
+          {latestDate > 0
+            ? `Updated ${new Date(latestDate).toLocaleDateString([], {
+                month: 'short',
+                day: 'numeric',
+              })}`
+            : 'No attempts logged yet'}
+        </p>
+      </div>
 
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 transition-colors">
-          <p className="text-xs font-medium text-[var(--muted)] mb-2">
-            Recorded attempts
-          </p>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-3xl font-bold text-[var(--text)] tabular-nums">
-              {scores.length}
-            </h3>
-            <span className="text-xs text-[var(--muted)]">logged activities</span>
-          </div>
-          <p className="text-xs text-[var(--muted)] mt-3.5 tabular-nums">
-            {latestDate > 0
-              ? `Last updated ${new Date(latestDate).toLocaleDateString()}`
-              : 'Log your first score below'}
-          </p>
-        </div>
+      <div className="py-5 pr-6 lg:px-8 border-t lg:border-t-0 border-[var(--border)]">
+        <p className="text-xs font-medium text-[var(--muted)] mb-1.5">
+          Study time
+        </p>
+        <p className="text-3xl font-semibold tracking-tight text-[var(--text)] tabular-nums">
+          {totalMinutes > 0 ? formatDuration(totalMinutes) : '0 min'}
+        </p>
+        <p className="text-xs text-[var(--muted)] mt-2.5 tabular-nums">
+          {reviewCount} {reviewCount === 1 ? 'topic' : 'topics'} below 80%
+        </p>
+      </div>
 
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 transition-colors">
-          <p className="text-xs font-medium text-[var(--muted)] mb-2">
-            Topics to review
-          </p>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-3xl font-bold text-[var(--text)] tabular-nums">
-              {reviewCount}
-            </h3>
-            <span className="text-xs text-[var(--muted)]">below 80%</span>
-          </div>
-          <p className="text-xs text-[var(--muted)] mt-3.5">
-            {reviewCount === 0 && history.length > 0
-              ? 'All topics are currently on track.'
-              : 'Prioritized in your study guide below'}
-          </p>
-        </div>
+      <div className="py-5 pl-6 lg:pl-8 border-t lg:border-t-0 sm:border-l lg:border-l-0 border-[var(--border)]">
+        <p className="text-xs font-medium text-[var(--muted)] mb-1.5">
+          Open tasks
+        </p>
+        <p className="text-3xl font-semibold tracking-tight text-[var(--text)] tabular-nums">
+          {pendingTasks}
+        </p>
+        <p className="text-xs text-[var(--muted)] mt-2.5 tabular-nums">
+          {completedTasks} completed
+        </p>
       </div>
     </section>
   );

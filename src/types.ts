@@ -1,37 +1,12 @@
-export const EDUCATION_LEVEL_GROUPS = [
-  {
-    label: 'Elementary',
-    levels: [
-      'Grade 1',
-      'Grade 2',
-      'Grade 3',
-      'Grade 4',
-      'Grade 5',
-      'Grade 6',
-    ],
-  },
-  {
-    label: 'Junior High School',
-    levels: ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'],
-  },
-  {
-    label: 'Senior High School',
-    levels: ['Grade 11', 'Grade 12'],
-  },
-  {
-    label: 'College / University',
-    levels: [
-      '1st Year College',
-      '2nd Year College',
-      '3rd Year College',
-      '4th Year College',
-    ],
-  },
-] as const;
+export const GEMINI_APP_URL = 'https://gemini.google.com/app';
 
-export const ALL_EDUCATION_LEVELS: string[] = EDUCATION_LEVEL_GROUPS.flatMap(
-  (g) => [...g.levels]
-);
+export type WorkspacePage =
+  | 'overview'
+  | 'planner'
+  | 'calendar'
+  | 'timer'
+  | 'scores'
+  | 'insights';
 
 export interface ScoreEntry {
   id: string;
@@ -41,7 +16,28 @@ export interface ScoreEntry {
   score: number;
   total: number;
   percentage: number;
+  durationMinutes?: number;
   date: string;
+}
+
+export interface StudyTask {
+  id: string;
+  title: string;
+  subject: string;
+  dueDate: string;
+  estimatedMinutes: number;
+  priority: 'High' | 'Medium' | 'Low';
+  completed: boolean;
+  createdAt: string;
+}
+
+export interface StudySession {
+  id: string;
+  subject: string;
+  label: string;
+  minutes: number;
+  mode: 'focus' | 'stopwatch';
+  completedAt: string;
 }
 
 export interface AnalysisResult {
@@ -58,7 +54,24 @@ export interface TopicHistory extends AnalysisResult {
   latest: number;
   trend: 'First attempt' | 'Improving' | 'Declining' | 'Steady';
   attemptCount: number;
+  avgMinutes: number | null;
+  totalMinutes: number;
+  accuracyDelta: number | null;
+  timeDelta: number | null;
+  timeTrend: 'Increased' | 'Decreased' | 'Steady' | null;
+  explanation: string;
   attempts: ScoreEntry[];
+}
+
+export interface SubjectSummary {
+  subject: string;
+  averageAccuracy: number;
+  latestAccuracy: number;
+  totalMinutes: number;
+  avgMinutes: number | null;
+  attemptCount: number;
+  topicCount: number;
+  trend: 'First attempt' | 'Improving' | 'Declining' | 'Steady';
 }
 
 export interface AnalysisResponse {
@@ -66,50 +79,7 @@ export interface AnalysisResponse {
   history: TopicHistory[];
 }
 
-export interface ChecklistItem {
-  id: string;
-  role:
-    | 'UI/UX Designer'
-    | 'Frontend Developer'
-    | 'Backend Developer'
-    | 'Researcher / AI Designer'
-    | 'Diagram Creator';
-  task: string;
-  completed: boolean;
-  deliverable: string;
-}
-
 export interface UserProfile {
   displayName: string;
-  educationLevel: string;
   createdAt: string;
-}
-
-export interface StudyGuideData {
-  title: string;
-  overview: string;
-  corePrinciples: string[];
-  workedExample: {
-    problem: string;
-    steps: string[];
-    answer: string;
-  };
-  pitfalls: string[];
-  keyFormulas: string[];
-  examTip: string;
-}
-
-export interface PracticeQuestion {
-  id: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  hint: string;
-  explanation: string;
-}
-
-export interface PracticeTestData {
-  title: string;
-  difficulty: string;
-  questions: PracticeQuestion[];
 }

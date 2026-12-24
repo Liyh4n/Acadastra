@@ -1,28 +1,32 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { GraduationCap, Pencil, User as UserIcon } from 'lucide-react';
 import { LandingPage } from './components/LandingPage.tsx';
-import { Header } from './components/Header.tsx';
-import { AcademicOverview } from './components/AcademicOverview.tsx';
+import { AppShellNav, PAGE_TITLES } from './components/Header.tsx';
+import { OverviewHub } from './components/OverviewHub.tsx';
 import { ScoreForm } from './components/ScoreForm.tsx';
+import { StudyPlanner } from './components/StudyPlanner.tsx';
+import { StudyTimer } from './components/StudyTimer.tsx';
+import { StudyCalendar } from './components/StudyCalendar.tsx';
 import { PerformanceTrendChart } from './components/PerformanceTrendChart.tsx';
 import { StudyGuide } from './components/StudyGuide.tsx';
 import { PracticeHistory } from './components/PracticeHistory.tsx';
 import { ProfileModal } from './components/ProfileModal.tsx';
-import { GeminiStudyModal } from './components/GeminiStudyModal.tsx';
 import { CreatorCredit } from './components/CreatorCredit.tsx';
 import { LoadingScreen } from './components/LoadingScreen.tsx';
 import {
-  EDUCATION_LEVEL_GROUPS,
   ScoreEntry,
+  StudySession,
+  StudyTask,
   TopicHistory,
   UserProfile,
+  WorkspacePage,
 } from './types.ts';
 import { analyzeScore, analyzeHistory } from './analysis.ts';
 import { useTheme } from './useTheme.ts';
 
 const PROFILE_KEY = 'acadastra_profile';
 const SCORES_KEY = 'acadastra_scores';
-const LEVEL_KEY = 'acadastra_guest_level';
+const TASKS_KEY = 'acadastra_tasks';
+const SESSIONS_KEY = 'acadastra_study_sessions';
 
 function readStoredProfile(): UserProfile | null {
   try {
@@ -31,13 +35,10 @@ function readStoredProfile(): UserProfile | null {
     const parsed = JSON.parse(raw) as Partial<UserProfile>;
     if (
       typeof parsed.displayName === 'string' &&
-      parsed.displayName.trim() &&
-      typeof parsed.educationLevel === 'string' &&
-      parsed.educationLevel.trim()
+      parsed.displayName.trim()
     ) {
       return {
         displayName: parsed.displayName.trim(),
-        educationLevel: parsed.educationLevel,
         createdAt: parsed.createdAt || new Date().toISOString(),
       };
     }
@@ -66,72 +67,202 @@ function writeStoredScores(nextScores: ScoreEntry[]) {
   }
 }
 
+function readStoredTasks(): StudyTask[] {
+  try {
+    const raw = localStorage.getItem(TASKS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredTasks(nextTasks: StudyTask[]) {
+  try {
+    localStorage.setItem(TASKS_KEY, JSON.stringify(nextTasks));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function readStoredSessions(): StudySession[] {
+  try {
+    const raw = localStorage.getItem(SESSIONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredSessions(nextSessions: StudySession[]) {
+  try {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify(nextSessions));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getIsoDateOffset(daysOffset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function createSampleScores(): ScoreEntry[] {
   const now = Date.now();
   const day = 86400000;
   return [
     {
-      id: 'sample-1',
+      id: 'sample-calc-1',
+      subject: 'Calculus',
+      topic: 'Derivatives',
+      score: 16,
+      total: 20,
+      percentage: 80,
+      durationMinutes: 20,
+      date: new Date(now - day * 10).toISOString(),
+    },
+    {
+      id: 'sample-calc-2',
+      subject: 'Calculus',
+      topic: 'Derivatives',
+      score: 14,
+      total: 20,
+      percentage: 70,
+      durationMinutes: 28,
+      date: new Date(now - day * 6).toISOString(),
+    },
+    {
+      id: 'sample-calc-3',
+      subject: 'Calculus',
+      topic: 'Derivatives',
+      score: 13,
+      total: 20,
+      percentage: 65,
+      durationMinutes: 35,
+      date: new Date(now - day * 2).toISOString(),
+    },
+    {
+      id: 'sample-math-1',
       subject: 'Mathematics',
       topic: 'Polynomial Equations',
       score: 5,
       total: 10,
       percentage: 50,
-      date: new Date(now - day * 6).toISOString(),
+      durationMinutes: 25,
+      date: new Date(now - day * 9).toISOString(),
     },
     {
-      id: 'sample-2',
+      id: 'sample-math-2',
       subject: 'Mathematics',
       topic: 'Polynomial Equations',
       score: 7,
       total: 10,
       percentage: 70,
-      date: new Date(now - day * 4).toISOString(),
+      durationMinutes: 22,
+      date: new Date(now - day * 5).toISOString(),
     },
     {
-      id: 'sample-3',
+      id: 'sample-math-3',
       subject: 'Mathematics',
       topic: 'Polynomial Equations',
       score: 9,
       total: 10,
       percentage: 90,
-      date: new Date(now - day * 2).toISOString(),
+      durationMinutes: 18,
+      date: new Date(now - day * 1).toISOString(),
     },
     {
-      id: 'sample-4',
+      id: 'sample-phys-1',
       subject: 'Physics',
       topic: 'Kinematics',
       score: 9,
       total: 10,
       percentage: 90,
-      date: new Date(now - day * 5).toISOString(),
+      durationMinutes: 20,
+      date: new Date(now - day * 7).toISOString(),
     },
     {
-      id: 'sample-5',
+      id: 'sample-phys-2',
       subject: 'Physics',
       topic: 'Kinematics',
-      score: 6,
+      score: 7,
       total: 10,
-      percentage: 60,
+      percentage: 70,
+      durationMinutes: 26,
       date: new Date(now - day * 3).toISOString(),
     },
     {
-      id: 'sample-6',
+      id: 'sample-chem-1',
       subject: 'Chemistry',
       topic: 'Organic Reactions',
       score: 4,
       total: 10,
       percentage: 40,
+      durationMinutes: 30,
       date: new Date(now - day * 1.5).toISOString(),
     },
     {
-      id: 'sample-7',
+      id: 'sample-eng-1',
       subject: 'English',
       topic: 'Reading Comprehension',
-      score: 8,
+      score: 9,
       total: 10,
-      percentage: 80,
+      percentage: 90,
+      durationMinutes: 16,
       date: new Date(now - day * 0.5).toISOString(),
+    },
+  ];
+}
+
+function createSampleTasks(): StudyTask[] {
+  const nowIso = new Date().toISOString();
+  return [
+    {
+      id: 'task-sample-1',
+      title: 'Review chain rule & product rule examples (Derivatives)',
+      subject: 'Calculus',
+      dueDate: getIsoDateOffset(1),
+      estimatedMinutes: 40,
+      priority: 'High',
+      completed: false,
+      createdAt: nowIso,
+    },
+    {
+      id: 'task-sample-2',
+      title: 'Complete Organic Reactions functional groups drill',
+      subject: 'Chemistry',
+      dueDate: getIsoDateOffset(2),
+      estimatedMinutes: 30,
+      priority: 'High',
+      completed: false,
+      createdAt: nowIso,
+    },
+    {
+      id: 'task-sample-3',
+      title: 'Rework missed Kinematics velocity-time graph problems',
+      subject: 'Physics',
+      dueDate: getIsoDateOffset(3),
+      estimatedMinutes: 25,
+      priority: 'Medium',
+      completed: false,
+      createdAt: nowIso,
+    },
+    {
+      id: 'task-sample-4',
+      title: 'Skim Polynomial Equations summary notes',
+      subject: 'Mathematics',
+      dueDate: getIsoDateOffset(-1),
+      estimatedMinutes: 15,
+      priority: 'Low',
+      completed: true,
+      createdAt: nowIso,
     },
   ];
 }
@@ -142,52 +273,59 @@ export default function App() {
   // Start on the front page before entering the main workspace
   const [showSplash, setShowSplash] = useState(true);
   const [showLanding, setShowLanding] = useState(true);
+  const [activePage, setActivePage] = useState<WorkspacePage>('overview');
   const handleSplashDone = useCallback(() => setShowSplash(false), []);
+
+  const [timerStatus, setTimerStatus] = useState<{
+    running: boolean;
+    display: string;
+  } | null>(null);
+  const handleTimerStatusChange = useCallback(
+    (status: { running: boolean; display: string }) => {
+      setTimerStatus((prev) =>
+        prev &&
+        prev.running === status.running &&
+        prev.display === status.display
+          ? prev
+          : status
+      );
+    },
+    []
+  );
 
   const [user, setUser] = useState<UserProfile | null>(() =>
     readStoredProfile()
   );
-  const [savedLevel, setSavedLevel] = useState<string>(() => {
-    const profile = readStoredProfile();
-    if (profile?.educationLevel) return profile.educationLevel;
-    try {
-      return localStorage.getItem(LEVEL_KEY) || 'Grade 10';
-    } catch {
-      return 'Grade 10';
-    }
-  });
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-
-  const [geminiModalOpen, setGeminiModalOpen] = useState(false);
-  const [geminiModalSubject, setGeminiModalSubject] = useState('');
-  const [geminiModalTopic, setGeminiModalTopic] = useState('');
-  const [geminiModalMode, setGeminiModalMode] = useState<'guide' | 'test'>(
-    'guide'
-  );
 
   const [scores, setScores] = useState<ScoreEntry[]>(() => readStoredScores());
   const [history, setHistory] = useState<TopicHistory[]>(() =>
     analyzeHistory(readStoredScores())
   );
+  const [tasks, setTasks] = useState<StudyTask[]>(() => readStoredTasks());
+  const [sessions, setSessions] = useState<StudySession[]>(() =>
+    readStoredSessions()
+  );
+  const [attemptPrefill, setAttemptPrefill] = useState<{
+    subject: string;
+    durationMinutes: number;
+    key: number;
+  } | null>(null);
 
-  const activeEducationLevel = user?.educationLevel || savedLevel;
-
-  // Keep open tabs on the same device synced
+  // Keep open tabs synced
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === SCORES_KEY) {
         const next = readStoredScores();
         setScores(next);
         setHistory(analyzeHistory(next));
+      } else if (e.key === TASKS_KEY) {
+        setTasks(readStoredTasks());
+      } else if (e.key === SESSIONS_KEY) {
+        setSessions(readStoredSessions());
       } else if (e.key === PROFILE_KEY) {
-        const nextProfile = readStoredProfile();
-        setUser(nextProfile);
-        if (nextProfile?.educationLevel) {
-          setSavedLevel(nextProfile.educationLevel);
-        }
-      } else if (e.key === LEVEL_KEY && e.newValue) {
-        setSavedLevel(e.newValue);
+        setUser(readStoredProfile());
       }
     };
     window.addEventListener('storage', onStorage);
@@ -200,12 +338,20 @@ export default function App() {
     setHistory(analyzeHistory(nextScores));
   };
 
+  const applyTasks = (nextTasks: StudyTask[]) => {
+    writeStoredTasks(nextTasks);
+    setTasks(nextTasks);
+  };
+
+  const applySessions = (nextSessions: StudySession[]) => {
+    writeStoredSessions(nextSessions);
+    setSessions(nextSessions);
+  };
+
   const handleSaveProfile = (profile: UserProfile) => {
     setUser(profile);
-    setSavedLevel(profile.educationLevel);
     try {
       localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-      localStorage.setItem(LEVEL_KEY, profile.educationLevel);
     } catch {
       // Ignore storage errors
     }
@@ -221,30 +367,13 @@ export default function App() {
     }
   };
 
-  const handleChangeEducationLevel = (newLevel: string) => {
-    setSavedLevel(newLevel);
-    try {
-      localStorage.setItem(LEVEL_KEY, newLevel);
-    } catch {
-      // Ignore storage errors
-    }
-
-    if (user) {
-      const updated: UserProfile = { ...user, educationLevel: newLevel };
-      setUser(updated);
-      try {
-        localStorage.setItem(PROFILE_KEY, JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
-    }
-  };
-
   const handleScoreSubmitted = async (payload: {
     subject: string;
     topic: string;
     score: number;
     total: number;
+    durationMinutes: number;
+    date: string;
   }) => {
     const percentage = Math.round((payload.score / payload.total) * 100);
     const scoreId =
@@ -256,7 +385,8 @@ export default function App() {
       score: payload.score,
       total: payload.total,
       percentage,
-      date: new Date().toISOString(),
+      durationMinutes: payload.durationMinutes,
+      date: payload.date || new Date().toISOString(),
     };
 
     const nextScores = [newEntry, ...scores];
@@ -271,6 +401,9 @@ export default function App() {
 
   const handleSeedDemo = async () => {
     applyScores(createSampleScores());
+    if (tasks.length === 0) {
+      applyTasks(createSampleTasks());
+    }
   };
 
   const handleClearAll = async () => {
@@ -281,38 +414,102 @@ export default function App() {
     applyScores(scores.filter((item) => item.id !== id));
   };
 
+  const handleAddTask = (
+    payload: Omit<StudyTask, 'id' | 'completed' | 'createdAt'>
+  ) => {
+    const newTask: StudyTask = {
+      ...payload,
+      id:
+        'task-' +
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 7),
+      completed: false,
+      createdAt: new Date().toISOString(),
+    };
+    applyTasks([newTask, ...tasks]);
+  };
+
+  const handleToggleTask = (id: string) => {
+    applyTasks(
+      tasks.map((task) =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+      )
+    );
+  };
+
+  const handleDeleteTask = (id: string) => {
+    applyTasks(tasks.filter((task) => task.id !== id));
+  };
+
+  const handleClearCompletedTasks = () => {
+    applyTasks(tasks.filter((task) => !task.completed));
+  };
+
+  const handleSaveSession = (
+    payload: Omit<StudySession, 'id' | 'completedAt'>
+  ) => {
+    const newSession: StudySession = {
+      ...payload,
+      id:
+        'sess-' +
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 7),
+      completedAt: new Date().toISOString(),
+    };
+    applySessions([newSession, ...sessions]);
+  };
+
+  const handleDeleteSession = (id: string) => {
+    applySessions(sessions.filter((s) => s.id !== id));
+  };
+
+  const handleSelectPage = (page: WorkspacePage) => {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleUseInAttemptLog = (subject: string, durationMinutes: number) => {
+    setAttemptPrefill({ subject, durationMinutes, key: Date.now() });
+    setActivePage('scores');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleScheduleTopic = (
+    subject: string,
+    topic: string,
+    priority: TopicHistory['priority']
+  ) => {
+    handleAddTask({
+      title: `Review ${topic}`,
+      subject,
+      dueDate: getIsoDateOffset(1),
+      estimatedMinutes: priority === 'High' ? 40 : 25,
+      priority: priority === 'High' ? 'High' : priority === 'Medium' ? 'Medium' : 'Low',
+    });
+  };
+
   const handleEnterApp = () => {
     setShowLanding(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActivePage('overview');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleGoHome = () => {
     setShowLanding(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleOpenScoreForm = () => {
-    const el = document.getElementById('score-form-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+    setActivePage('scores');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setTimeout(() => {
       const subInput = document.getElementById('subject');
       if (subInput) subInput.focus();
-    }
+    }, 60);
   };
 
   const handleOpenProfile = () => {
     setProfileModalOpen(true);
-  };
-
-  const handleOpenGeminiModal = (
-    subject = '',
-    topic = '',
-    mode: 'guide' | 'test' = 'guide'
-  ) => {
-    setGeminiModalSubject(subject);
-    setGeminiModalTopic(topic);
-    setGeminiModalMode(mode);
-    setGeminiModalOpen(true);
   };
 
   if (showLanding) {
@@ -331,7 +528,6 @@ export default function App() {
           isOpen={profileModalOpen}
           onClose={() => setProfileModalOpen(false)}
           currentProfile={user}
-          defaultEducationLevel={activeEducationLevel}
           onSaveProfile={handleSaveProfile}
           onClearProfile={handleClearProfile}
         />
@@ -339,148 +535,137 @@ export default function App() {
     );
   }
 
+  const pendingTaskCount = tasks.filter((t) => !t.completed).length;
+  const pageMeta = PAGE_TITLES[activePage];
+
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text)] transition-colors duration-200">
-      <Header
+    <div className="min-h-screen bg-[var(--background)] text-[var(--text)] transition-colors duration-200">
+      <AppShellNav
+        activePage={activePage}
+        onSelectPage={handleSelectPage}
         onGoHome={handleGoHome}
         onOpenScoreForm={handleOpenScoreForm}
-        onOpenAiModal={() => handleOpenGeminiModal('', '', 'guide')}
         user={user}
         onOpenProfile={handleOpenProfile}
         theme={theme}
         setTheme={setTheme}
         resolvedTheme={resolvedTheme}
+        timerStatus={timerStatus}
+        pendingTaskCount={pendingTaskCount}
       />
 
-      {/* Context bar: Device profile + Active Grade Level control */}
-      <div className="bg-[var(--primary-light)] border-b border-[var(--border)] px-4 sm:px-6 py-2.5 transition-colors">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          {!user ? (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--text)]">
-              <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary)]">
-                <UserIcon className="w-3.5 h-3.5" />
-                This Device
-              </span>
-              <span className="text-[var(--muted)]">
-                Add your name and grade level to personalize your history—no
-                sign-up needed.
-              </span>
-              <button
-                type="button"
-                onClick={handleOpenProfile}
-                className="font-semibold text-[var(--primary)] hover:underline cursor-pointer"
-              >
-                Set Profile
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--muted)]">
-              <span className="font-semibold text-[var(--text)]">
-                {user.displayName}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>Saved on this device</span>
-              <button
-                type="button"
-                onClick={handleOpenProfile}
-                className="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline cursor-pointer ml-1"
-              >
-                <Pencil className="w-3 h-3" />
-                <span>Edit</span>
-              </button>
-            </div>
-          )}
-
-          <label className="flex items-center gap-2 text-[var(--muted)] shrink-0">
-            <GraduationCap className="w-3.5 h-3.5 text-[var(--primary)]" />
-            <span className="font-medium">AI Level:</span>
-            <select
-              value={activeEducationLevel}
-              onChange={(e) => handleChangeEducationLevel(e.target.value)}
-              aria-label="Grade or educational level"
-              className="text-xs font-semibold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25 cursor-pointer"
-            >
-              {EDUCATION_LEVEL_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.levels.map((level) => (
-                    <option key={level} value={level}>
-                      {level}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+      <div className="min-h-screen flex flex-col">
+        {/* Quiet top page header */}
+        <div className="max-w-5xl w-full mx-auto px-5 sm:px-8 pt-7 pb-5">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+            {pageMeta.title}
+          </h1>
+          <p className="text-sm text-[var(--muted)] mt-1">
+            {pageMeta.subtitle}
+          </p>
         </div>
-      </div>
 
-      {/* Main Workspace */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <div className="space-y-6">
-          <AcademicOverview scores={scores} history={history} />
-          <ScoreForm
-            educationLevel={activeEducationLevel}
-            onScoreSubmitted={handleScoreSubmitted}
-            onSeedDemo={handleSeedDemo}
-            onClearAll={handleClearAll}
-            onOpenGeminiModal={handleOpenGeminiModal}
-          />
-          <PerformanceTrendChart scores={scores} />
-          <StudyGuide
-            history={history}
-            educationLevel={activeEducationLevel}
-            onOpenGeminiModal={handleOpenGeminiModal}
-          />
-          <PracticeHistory
+        {/* Main Workspace Canvas */}
+        <main className="flex-1 max-w-5xl w-full mx-auto px-5 sm:px-8 pb-12">
+        {activePage === 'overview' && (
+          <OverviewHub
             scores={scores}
-            onDeleteRecord={handleDeleteRecord}
-            ownerName={user?.displayName}
-            educationLevel={activeEducationLevel}
+            history={history}
+            tasks={tasks}
+            sessions={sessions}
+            onNavigate={handleSelectPage}
+            onToggleTask={handleToggleTask}
+          />
+        )}
+
+        {activePage === 'planner' && (
+          <StudyPlanner
+            tasks={tasks}
+            history={history}
+            onAddTask={handleAddTask}
+            onToggleTask={handleToggleTask}
+            onDeleteTask={handleDeleteTask}
+            onClearCompleted={handleClearCompletedTasks}
+          />
+        )}
+
+        {activePage === 'calendar' && (
+          <StudyCalendar
+            tasks={tasks}
+            scores={scores}
+            sessions={sessions}
+            onAddTask={handleAddTask}
+            onToggleTask={handleToggleTask}
+            onDeleteTask={handleDeleteTask}
+          />
+        )}
+
+        {/* Kept mounted so a running focus session continues uninterrupted across pages */}
+        <div className={activePage === 'timer' ? 'block' : 'hidden'}>
+          <StudyTimer
+            tasks={tasks}
+            sessions={sessions}
+            onSaveSession={handleSaveSession}
+            onDeleteSession={handleDeleteSession}
+            onUseInAttemptLog={handleUseInAttemptLog}
+            onTimerStatusChange={handleTimerStatusChange}
           />
         </div>
-      </main>
+
+        {activePage === 'scores' && (
+          <div className="space-y-6">
+            <ScoreForm
+              onScoreSubmitted={handleScoreSubmitted}
+              onSeedDemo={handleSeedDemo}
+              onClearAll={handleClearAll}
+              prefill={attemptPrefill}
+            />
+            <PracticeHistory
+              scores={scores}
+              onDeleteRecord={handleDeleteRecord}
+              ownerName={user?.displayName}
+            />
+          </div>
+        )}
+
+        {activePage === 'insights' && (
+          <div className="space-y-6">
+            <PerformanceTrendChart scores={scores} />
+            <StudyGuide
+              history={history}
+              onScheduleTopic={handleScheduleTopic}
+            />
+          </div>
+        )}
+        </main>
+
+        <footer className="border-t border-[var(--border)] py-5 text-xs text-[var(--muted)] transition-colors">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
+              <span className="font-semibold text-[var(--primary)]">Acadastra</span>
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
+                ·
+              </span>
+              <CreatorCredit />
+            </div>
+            <button
+              type="button"
+              onClick={handleGoHome}
+              className="hover:text-[var(--text)] transition-colors cursor-pointer"
+            >
+              Welcome page
+            </button>
+          </div>
+        </footer>
+      </div>
 
       <ProfileModal
         isOpen={profileModalOpen}
         onClose={() => setProfileModalOpen(false)}
         currentProfile={user}
-        defaultEducationLevel={activeEducationLevel}
         onSaveProfile={handleSaveProfile}
         onClearProfile={handleClearProfile}
       />
-
-      <GeminiStudyModal
-        isOpen={geminiModalOpen}
-        onClose={() => setGeminiModalOpen(false)}
-        history={history}
-        educationLevel={activeEducationLevel}
-        onChangeEducationLevel={handleChangeEducationLevel}
-        defaultSubject={geminiModalSubject}
-        defaultTopic={geminiModalTopic}
-        defaultMode={geminiModalMode}
-        onRecordQuizScore={handleScoreSubmitted}
-      />
-
-      <footer className="bg-[var(--surface)] border-t border-[var(--border)] py-6 text-xs text-[var(--muted)] transition-colors">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-            <span className="font-medium text-[var(--text)]">
-              Acadastra
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
-              ·
-            </span>
-            <CreatorCredit />
-          </div>
-          <button
-            type="button"
-            onClick={handleGoHome}
-            className="hover:text-[var(--text)] transition-colors cursor-pointer"
-          >
-            Back to Front Page
-          </button>
-        </div>
-      </footer>
     </div>
   );
 }

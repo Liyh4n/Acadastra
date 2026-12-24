@@ -6,12 +6,14 @@ interface ThemeToggleProps {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   resolvedTheme: 'light' | 'dark';
+  labelBreakpoint?: 'sm' | 'lg' | 'xl' | 'none';
 }
 
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   theme,
   setTheme,
   resolvedTheme,
+  labelBreakpoint = 'sm',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -75,9 +77,19 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         aria-expanded={isOpen}
       >
         {activeIcon}
-        <span className="hidden sm:inline text-xs font-medium text-[var(--text)] capitalize">
-          {theme}
-        </span>
+        {labelBreakpoint !== 'none' && (
+          <span
+            className={`${
+              labelBreakpoint === 'xl'
+                ? 'hidden xl:inline'
+                : labelBreakpoint === 'lg'
+                  ? 'hidden lg:inline'
+                  : 'hidden sm:inline'
+            } text-xs font-medium text-[var(--text)] capitalize`}
+          >
+            {theme}
+          </span>
+        )}
         <ChevronDown className="w-3.5 h-3.5 text-[var(--muted)]" />
       </button>
 

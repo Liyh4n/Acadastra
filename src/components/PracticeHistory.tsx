@@ -175,13 +175,13 @@ export const PracticeHistory: React.FC<PracticeHistoryProps> = ({
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-t border-b border-[var(--border)] text-xs font-medium text-[var(--muted)]">
-              <th className="py-2.5 pr-4">Topic</th>
-              <th className="py-2.5 px-3 text-right">Score</th>
-              <th className="py-2.5 px-3 text-right">Accuracy</th>
-              <th className="py-2.5 px-3 text-right">Time</th>
-              <th className="py-2.5 px-3">Status</th>
-              <th className="py-2.5 px-3 text-right">Date</th>
-              <th className="py-2.5 pl-3 text-right">
+              <th className="py-2.5 pr-3">Topic</th>
+              <th className="py-2.5 px-2.5 text-right">Score</th>
+              <th className="py-2.5 px-2.5 text-right">Accuracy</th>
+              <th className="py-2.5 px-2.5 text-right">Time</th>
+              <th className="py-2.5 px-2.5">Status</th>
+              <th className="py-2.5 px-2.5 text-right">Date</th>
+              <th className="py-2.5 pl-2 text-right">
                 <span className="sr-only">Action</span>
               </th>
             </tr>
@@ -191,7 +191,7 @@ export const PracticeHistory: React.FC<PracticeHistoryProps> = ({
               <tr>
                 <td
                   colSpan={7}
-                  className="py-12 text-center text-[var(--muted)] text-xs"
+                  className="py-14 text-center text-[var(--muted)] text-xs"
                 >
                   {scores.length === 0
                     ? 'No practice attempts logged yet.'
@@ -219,37 +219,36 @@ export const PracticeHistory: React.FC<PracticeHistoryProps> = ({
                     key={item.id}
                     className="group hover:bg-[var(--surface-subtle)]/60 transition-colors"
                   >
-                    <td className="py-3 pr-4">
-                      <span className="font-medium text-[var(--text)]">
+                    <td className="py-2.5 pr-3 min-w-[160px]">
+                      <p className="font-medium text-[var(--text)] leading-snug">
                         {item.topic}
-                      </span>
-                      <span className="text-xs text-[var(--muted)] ml-2">
+                      </p>
+                      <p className="text-[11px] text-[var(--muted)] mt-0.5">
                         {item.subject}
-                      </span>
+                      </p>
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[var(--muted)] whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 text-right font-mono tabular-nums text-[var(--muted)] whitespace-nowrap">
                       {item.score}/{item.total}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-[var(--text)]">
+                    <td className="py-2.5 px-2.5 text-right font-mono font-semibold tabular-nums text-[var(--text)]">
                       {item.percentage}%
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-xs tabular-nums text-[var(--muted)] whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 text-right font-mono text-xs tabular-nums text-[var(--muted)] whitespace-nowrap">
                       {typeof item.durationMinutes === 'number' &&
                       item.durationMinutes > 0
                         ? `${item.durationMinutes}m`
                         : '—'}
                     </td>
-                    <td className="py-3 px-3 text-xs font-medium whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 text-xs font-medium whitespace-nowrap">
                       <span style={{ color: statusColor }}>{statusText}</span>
                     </td>
-                    <td className="py-3 px-3 text-right text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 text-right text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">
                       {new Date(item.date).toLocaleDateString([], {
                         month: 'short',
                         day: 'numeric',
-                        year: 'numeric',
                       })}
                     </td>
-                    <td className="py-3 pl-3 text-right">
+                    <td className="py-2.5 pl-2 text-right">
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}

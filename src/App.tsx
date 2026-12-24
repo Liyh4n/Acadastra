@@ -604,7 +604,7 @@ export default function App() {
 
       <div className="min-h-screen flex flex-col">
         {/* Quiet top page header */}
-        <div className="max-w-5xl w-full mx-auto px-4 sm:px-8 pt-5 pb-4 sm:pt-7 sm:pb-5">
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-8 pt-5 pb-4 sm:pt-7 sm:pb-5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)]">
             {pageMeta.title}
           </h1>
@@ -616,7 +616,7 @@ export default function App() {
         </div>
 
         {/* Main Workspace Canvas */}
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 pb-10 sm:pb-12">
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 pb-10 sm:pb-12">
         {activePage === 'overview' && (
           <OverviewHub
             scores={scores}
@@ -666,18 +666,22 @@ export default function App() {
         </div>
 
         {activePage === 'scores' && (
-          <div className="space-y-6">
-            <ScoreForm
-              onScoreSubmitted={handleScoreSubmitted}
-              onSeedDemo={handleSeedDemo}
-              onClearAll={handleClearAll}
-              prefill={attemptPrefill}
-            />
-            <PracticeHistory
-              scores={scores}
-              onDeleteRecord={handleDeleteRecord}
-              ownerName={user?.displayName}
-            />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 items-start">
+            <div className="lg:col-span-4 lg:pr-8">
+              <ScoreForm
+                onScoreSubmitted={handleScoreSubmitted}
+                onSeedDemo={handleSeedDemo}
+                onClearAll={handleClearAll}
+                prefill={attemptPrefill}
+              />
+            </div>
+            <div className="lg:col-span-8 lg:pl-8 lg:border-l border-[var(--border)] min-w-0">
+              <PracticeHistory
+                scores={scores}
+                onDeleteRecord={handleDeleteRecord}
+                ownerName={user?.displayName}
+              />
+            </div>
           </div>
         )}
 
@@ -694,7 +698,7 @@ export default function App() {
         </main>
 
         <footer className="border-t border-[var(--border)] py-5 text-xs text-[var(--muted)] transition-colors">
-          <div className="max-w-5xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
               <span className="font-semibold text-[var(--primary)]">Acadastra</span>
               <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">

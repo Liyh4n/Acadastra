@@ -124,7 +124,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
     <>
       {/* Desktop & Tablet Top Panel (md+) */}
       <header className="hidden md:block sticky top-0 z-30 h-14 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)] transition-colors">
-        <div className="max-w-5xl h-full mx-auto px-5 sm:px-8 flex items-center justify-between gap-3">
+        <div className="max-w-6xl h-full mx-auto px-5 sm:px-8 flex items-center justify-between gap-3">
           {/* Brand */}
           <button
             type="button"

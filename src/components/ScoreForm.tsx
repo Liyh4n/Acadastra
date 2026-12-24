@@ -129,28 +129,25 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
   };
 
   return (
-    <section
-      id="score-form-section"
-      className="pb-8 border-b border-[var(--border)] space-y-5"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
+    <section id="score-form-section" className="space-y-4">
+      <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
         <h2 className="text-sm font-semibold text-[var(--text)]">
-          Log practice attempt
+          Log attempt
         </h2>
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-3 text-xs">
           <button
             type="button"
             onClick={onSeedDemo}
             className="font-medium text-[var(--primary)] hover:underline cursor-pointer whitespace-nowrap"
           >
-            Load sample data
+            Load sample
           </button>
           <button
             type="button"
             onClick={onClearAll}
             className="font-medium text-[var(--muted)] hover:text-[var(--danger)] transition-colors cursor-pointer whitespace-nowrap"
           >
-            Clear all
+            Clear
           </button>
         </div>
       </div>
@@ -158,12 +155,13 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
       <form
         id="scoreForm"
         onSubmit={handleSubmit}
-        className="grid grid-cols-3 lg:grid-cols-6 gap-3"
+        className="grid grid-cols-6 gap-3"
       >
-        <div className="col-span-3 sm:col-span-2 lg:col-span-2">
+        {/* Row 1: Subject & Topic */}
+        <div className="col-span-3 sm:col-span-2 lg:col-span-6">
           <label
             htmlFor="subject"
-            className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            className="block text-xs font-medium text-[var(--muted)] mb-1"
           >
             Subject
           </label>
@@ -174,14 +172,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="Calculus"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="col-span-3 sm:col-span-1 lg:col-span-2">
+        <div className="col-span-3 sm:col-span-2 lg:col-span-6">
           <label
             htmlFor="topic"
-            className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            className="block text-xs font-medium text-[var(--muted)] mb-1"
           >
             Topic
           </label>
@@ -192,14 +190,15 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="Derivatives"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="col-span-3 lg:col-span-2">
+        {/* Date: tablet row 1 right; phone row 3 left; desktop row 4 */}
+        <div className="col-span-4 sm:col-span-2 lg:col-span-6 order-4 sm:order-none lg:order-4">
           <label
             htmlFor="attempt-date"
-            className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            className="block text-xs font-medium text-[var(--muted)] mb-1"
           >
             Date
           </label>
@@ -209,14 +208,15 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             required
             value={attemptDate}
             onChange={(e) => setAttemptDate(e.target.value)}
-            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div>
+        {/* Score / Out of / Min */}
+        <div className="col-span-2 sm:col-span-1 lg:col-span-2 order-1 sm:order-none lg:order-1">
           <label
             htmlFor="score"
-            className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            className="block text-xs font-medium text-[var(--muted)] mb-1"
           >
             Score
           </label>
@@ -230,14 +230,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="8"
             value={score}
             onChange={(e) => setScore(e.target.value)}
-            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div>
+        <div className="col-span-2 sm:col-span-1 lg:col-span-2 order-2 sm:order-none lg:order-2">
           <label
             htmlFor="total"
-            className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            className="block text-xs font-medium text-[var(--muted)] mb-1"
           >
             Out of
           </label>
@@ -251,16 +251,16 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="10"
             value={total}
             onChange={(e) => setTotal(e.target.value)}
-            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div>
+        <div className="col-span-2 sm:col-span-1 lg:col-span-2 order-3 sm:order-none lg:order-3">
           <label
             htmlFor="duration-minutes"
-            className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            className="block text-xs font-medium text-[var(--muted)] mb-1"
           >
-            Minutes
+            Min
           </label>
           <input
             id="duration-minutes"
@@ -273,17 +273,18 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             placeholder="20"
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(e.target.value)}
-            className="w-full px-3 py-2.5 sm:py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="col-span-3 lg:col-span-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4 pt-1 sm:pt-0">
-          <p className="text-xs text-[var(--muted)] sm:pb-2 tabular-nums">
+        {/* Live accuracy preview */}
+        <div className="col-span-2 sm:col-span-3 lg:col-span-6 order-5 sm:order-none lg:order-5 flex items-end sm:items-center lg:items-center justify-between gap-3">
+          <p className="text-xs text-[var(--muted)] pb-2 sm:pb-0 tabular-nums">
             {livePercent !== null ? (
               <>
-                Accuracy:{' '}
+                <span className="hidden sm:inline">Accuracy: </span>
                 <strong
-                  className="font-mono font-semibold"
+                  className="font-mono font-semibold text-sm"
                   style={{
                     color:
                       livePercent >= 80
@@ -297,13 +298,25 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
                 </strong>
               </>
             ) : (
-              'Enter score & total to preview %'
+              <span className="hidden sm:inline">Enter score &amp; total for %</span>
             )}
           </p>
+
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto py-2.5 sm:py-2 px-5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold rounded-md transition-colors cursor-pointer text-sm disabled:opacity-50 whitespace-nowrap"
+            className="hidden sm:inline-flex lg:hidden py-2 px-5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold rounded-md transition-colors cursor-pointer text-sm disabled:opacity-50 whitespace-nowrap"
+          >
+            Save attempt
+          </button>
+        </div>
+
+        {/* Full-width Save button on phone & desktop left column */}
+        <div className="col-span-6 sm:hidden lg:block lg:col-span-6 order-6 pt-0.5">
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full py-2.5 lg:py-2 px-4 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold rounded-md transition-colors cursor-pointer text-sm disabled:opacity-50 whitespace-nowrap"
           >
             Save attempt
           </button>
@@ -313,14 +326,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
       {message && (
         <p
           role="alert"
-          className={`text-xs font-medium inline-flex items-center gap-1.5 ${
+          className={`text-xs font-medium inline-flex items-start gap-1.5 leading-snug ${
             message.isError ? 'text-[var(--danger)]' : 'text-[var(--success)]'
           }`}
         >
           {message.isError ? (
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           ) : (
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           )}
           <span>{message.text}</span>
         </p>

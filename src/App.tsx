@@ -648,7 +648,7 @@ export default function App() {
           </h1>
           <p className="text-xs sm:text-sm text-[var(--muted)] mt-1">
             {activePage === 'overview' && user
-              ? `Welcome back, ${user.displayName}${user.educationLevel ? ` · ${user.educationLevel}` : ''}.`
+              ? `Welcome, ${user.displayName}!`
               : pageMeta.subtitle}
           </p>
         </div>
@@ -662,7 +662,9 @@ export default function App() {
             tasks={tasks}
             sessions={sessions}
             onNavigate={handleSelectPage}
+            onAddTask={handleAddTask}
             onToggleTask={handleToggleTask}
+            onDeleteTask={handleDeleteTask}
             onTrySample={handleTrySample}
             onOpenProfile={handleOpenProfile}
             user={user}

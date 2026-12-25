@@ -95,11 +95,22 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
   }, [viewYear, viewMonth]);
 
   const tasksByDate = useMemo(() => {
+    const rank: Record<StudyTask['priority'], number> = {
+      High: 0,
+      Medium: 1,
+      Low: 2,
+    };
     const map: Record<string, StudyTask[]> = {};
     for (const task of tasks) {
       if (!task.dueDate) continue;
       if (!map[task.dueDate]) map[task.dueDate] = [];
       map[task.dueDate].push(task);
+    }
+    for (const dateKey of Object.keys(map)) {
+      map[dateKey].sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return rank[a.priority] - rank[b.priority];
+      });
     }
     return map;
   }, [tasks]);
@@ -252,7 +263,7 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
                 key={cell.iso}
                 type="button"
                 onClick={() => handleSelectDay(cell.iso, cell.inMonth)}
-                className={`h-13 sm:h-20 p-1 sm:p-2 border-r border-b border-[var(--border)] text-left transition-colors cursor-pointer flex flex-col justify-between items-center sm:items-stretch ${
+                className={`min-h-[54px] sm:min-h-[96px] p-1 sm:p-2 border-r border-b border-[var(--border)] text-left transition-colors cursor-pointer flex flex-col justify-between sm:justify-start items-center sm:items-stretch gap-1 overflow-hidden ${
                   isSelected
                     ? 'bg-[var(--primary-light)]'
                     : cell.inMonth
@@ -261,7 +272,7 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
                 }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center w-6 h-6 text-xs font-medium rounded-full tabular-nums ${
+                  className={`inline-flex items-center justify-center w-6 h-6 text-xs font-medium rounded-full tabular-nums shrink-0 ${
                     isToday
                       ? 'bg-[var(--primary)] text-white font-semibold'
                       : 'text-[var(--text)]'
@@ -272,15 +283,24 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
 
                 {totalItems > 0 && (
                   <>
-                    {/* Compact dots on phone */}
-                    <div className="flex sm:hidden items-center justify-center gap-1 pb-0.5">
-                      {openTasks.length > 0 && (
+                    {/* Compact priority dots on phone */}
+                    <div className="flex sm:hidden items-center justify-center gap-1 pb-0.5 flex-wrap">
+                      {openTasks.slice(0, 3).map((t) => (
                         <span
-                          className="w-1.5 h-1.5 rounded-full bg-[var(--text)]"
+                          key={t.id}
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{
+                            backgroundColor:
+                              t.priority === 'High'
+                                ? 'var(--danger)'
+                                : t.priority === 'Medium'
+                                  ? 'var(--warning)'
+                                  : 'var(--success)',
+                          }}
                           aria-hidden="true"
                         />
-                      )}
-                      {cellScores.length > 0 && (
+                      ))}
+                      {openTasks.length === 0 && cellScores.length > 0 && (
                         <span
                           className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]"
                           aria-hidden="true"
@@ -296,26 +316,50 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
                         )}
                     </div>
 
-                    {/* Text labels on tablet/desktop */}
-                    <div className="hidden sm:block space-y-0.5 text-[10px] leading-tight truncate text-[var(--muted)] tabular-nums">
-                      {openTasks.length > 0 && (
-                        <p className="truncate font-medium text-[var(--text)]">
-                          {openTasks.length === 1
-                            ? openTasks[0].subject
-                            : `${openTasks.length} tasks`}
+                    {/* Stacked priority + task previews on tablet/desktop */}
+                    <div className="hidden sm:flex flex-col gap-0.5 text-[10px] leading-tight min-w-0 w-full tabular-nums">
+                      {openTasks.slice(0, 2).map((t) => {
+                        const dotColor =
+                          t.priority === 'High'
+                            ? 'var(--danger)'
+                            : t.priority === 'Medium'
+                              ? 'var(--warning)'
+                              : 'var(--success)';
+                        return (
+                          <div
+                            key={t.id}
+                            className="flex items-center gap-1 min-w-0 text-[var(--text)]"
+                            title={`${t.priority} priority: ${t.title} (${t.subject})`}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: dotColor }}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate font-medium">
+                              {t.subject}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      {openTasks.length > 2 && (
+                        <p className="text-[var(--muted)] pl-2.5 truncate">
+                          +{openTasks.length - 2} more
                         </p>
                       )}
-                      {cellScores.length > 0 && (
-                        <p className="truncate text-[var(--primary)]">
+                      {cellScores.length > 0 && openTasks.length <= 2 && (
+                        <p className="truncate text-[var(--primary)] pl-2.5">
                           {cellScores.length}{' '}
-                          {cellScores.length === 1 ? 'score' : 'scores'}
+                          {cellScores.length === 1 ? 'output' : 'outputs'}
                         </p>
                       )}
-                      {cellScores.length === 0 && cellSessions.length > 0 && (
-                        <p className="truncate">
-                          {cellSessions.reduce((sum, s) => sum + s.minutes, 0)}m
-                        </p>
-                      )}
+                      {openTasks.length === 0 &&
+                        cellScores.length === 0 &&
+                        cellSessions.length > 0 && (
+                          <p className="truncate text-[var(--muted)] pl-2.5">
+                            {cellSessions.reduce((sum, s) => sum + s.minutes, 0)} min
+                          </p>
+                        )}
                     </div>
                   </>
                 )}
@@ -375,15 +419,20 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
                       )}
                       <div className="min-w-0">
                         <p
-                          className={`font-medium text-[var(--text)] leading-snug ${
+                          className="text-[11px] font-semibold leading-tight"
+                          style={{ color }}
+                        >
+                          {task.priority} priority
+                        </p>
+                        <p
+                          className={`font-medium text-[var(--text)] leading-snug mt-0.5 ${
                             task.completed ? 'line-through text-[var(--muted)]' : ''
                           }`}
                         >
                           {task.title}
                         </p>
                         <p className="text-[11px] text-[var(--muted)] mt-0.5 tabular-nums">
-                          {task.subject} · {task.estimatedMinutes} min ·{' '}
-                          <span style={{ color }}>{task.priority}</span>
+                          {task.subject} · {task.estimatedMinutes} min
                         </p>
                       </div>
                     </button>

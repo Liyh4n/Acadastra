@@ -144,8 +144,10 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
     })
     .sort((a, b) => {
       if (a.completed !== b.completed) return a.completed ? 1 : -1;
-      if (a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-      return priorityRank[a.priority] - priorityRank[b.priority];
+      if (priorityRank[a.priority] !== priorityRank[b.priority]) {
+        return priorityRank[a.priority] - priorityRank[b.priority];
+      }
+      return a.dueDate.localeCompare(b.dueDate);
     });
 
   return (
@@ -374,7 +376,13 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
 
                     <div className="min-w-0">
                       <p
-                        className={`text-sm font-medium text-[var(--text)] leading-snug ${
+                        className="text-[11px] font-semibold leading-tight"
+                        style={{ color: priorityColor }}
+                      >
+                        {task.priority} priority
+                      </p>
+                      <p
+                        className={`text-sm font-medium text-[var(--text)] leading-snug mt-0.5 ${
                           task.completed ? 'line-through text-[var(--muted)]' : ''
                         }`}
                       >
@@ -382,8 +390,6 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
                       </p>
                       <p className="text-xs text-[var(--muted)] mt-0.5 tabular-nums">
                         {task.subject}
-                        <span className="mx-1.5" aria-hidden="true">·</span>
-                        <span style={{ color: priorityColor }}>{task.priority}</span>
                         <span className="mx-1.5" aria-hidden="true">·</span>
                         {task.estimatedMinutes} min
                       </p>

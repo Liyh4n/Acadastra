@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScoreEntry, StudySession, StudyTask, TopicHistory } from '../types.ts';
-import { formatDuration } from '../analysis.ts';
+import { computeWeightedGrade, formatDuration } from '../analysis.ts';
 
 interface AcademicOverviewProps {
   scores: ScoreEntry[];
@@ -20,6 +20,8 @@ export const AcademicOverview: React.FC<AcademicOverviewProps> = ({
         scores.reduce((sum, item) => sum + item.percentage, 0) / scores.length
       )
     : 0;
+
+  const weighted = computeWeightedGrade(scores);
 
   const reviewCount = history.filter((item) => item.latest < 80).length;
   const totalMinutes =
@@ -54,11 +56,19 @@ export const AcademicOverview: React.FC<AcademicOverviewProps> = ({
             style={{ width: `${Math.min(100, Math.max(0, average))}%` }}
           />
         </div>
+        {weighted.projectedGrade !== null && (
+          <p className="text-[11px] text-[var(--muted)] mt-2 tabular-nums">
+            Weighted:{' '}
+            <span className="font-mono font-semibold text-[var(--primary)]">
+              {weighted.projectedGrade}%
+            </span>
+          </p>
+        )}
       </div>
 
       <div className="py-4 sm:py-5 pl-4 sm:pl-6 lg:px-8 border-b lg:border-b-0 lg:border-r border-[var(--border)]">
         <p className="text-xs font-medium text-[var(--muted)] mb-1">
-          Practice attempts
+          Outputs
         </p>
         <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)] tabular-nums">
           {scores.length}
@@ -69,7 +79,7 @@ export const AcademicOverview: React.FC<AcademicOverviewProps> = ({
                 month: 'short',
                 day: 'numeric',
               })}`
-            : 'No attempts yet'}
+            : 'No outputs yet'}
         </p>
       </div>
 

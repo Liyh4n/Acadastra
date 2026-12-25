@@ -6,6 +6,7 @@ import { ScoreForm } from './components/ScoreForm.tsx';
 import { StudyPlanner } from './components/StudyPlanner.tsx';
 import { StudyTimer } from './components/StudyTimer.tsx';
 import { StudyCalendar } from './components/StudyCalendar.tsx';
+import { ComputedGradePreview } from './components/ComputedGradePreview.tsx';
 import { PerformanceTrendChart } from './components/PerformanceTrendChart.tsx';
 import { StudyGuide } from './components/StudyGuide.tsx';
 import { PracticeHistory } from './components/PracticeHistory.tsx';
@@ -127,9 +128,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-calc-1',
       subject: 'Calculus',
       topic: 'Derivatives',
+      category: 'Quiz',
       score: 16,
       total: 20,
       percentage: 80,
+      weightPercent: 15,
       durationMinutes: 20,
       date: new Date(now - day * 10).toISOString(),
     },
@@ -137,9 +140,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-calc-2',
       subject: 'Calculus',
       topic: 'Derivatives',
+      category: 'Quiz',
       score: 14,
       total: 20,
       percentage: 70,
+      weightPercent: 15,
       durationMinutes: 28,
       date: new Date(now - day * 6).toISOString(),
     },
@@ -147,9 +152,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-calc-3',
       subject: 'Calculus',
       topic: 'Derivatives',
+      category: 'Exam',
       score: 13,
       total: 20,
       percentage: 65,
+      weightPercent: 20,
       durationMinutes: 35,
       date: new Date(now - day * 2).toISOString(),
     },
@@ -157,9 +164,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-math-1',
       subject: 'Mathematics',
       topic: 'Polynomial Equations',
+      category: 'Homework',
       score: 5,
       total: 10,
       percentage: 50,
+      weightPercent: 10,
       durationMinutes: 25,
       date: new Date(now - day * 9).toISOString(),
     },
@@ -167,9 +176,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-math-2',
       subject: 'Mathematics',
       topic: 'Polynomial Equations',
+      category: 'Quiz',
       score: 7,
       total: 10,
       percentage: 70,
+      weightPercent: 10,
       durationMinutes: 22,
       date: new Date(now - day * 5).toISOString(),
     },
@@ -177,9 +188,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-math-3',
       subject: 'Mathematics',
       topic: 'Polynomial Equations',
+      category: 'Exam',
       score: 9,
       total: 10,
       percentage: 90,
+      weightPercent: 15,
       durationMinutes: 18,
       date: new Date(now - day * 1).toISOString(),
     },
@@ -187,9 +200,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-phys-1',
       subject: 'Physics',
       topic: 'Kinematics',
+      category: 'Activity / Lab',
       score: 9,
       total: 10,
       percentage: 90,
+      weightPercent: 15,
       durationMinutes: 20,
       date: new Date(now - day * 7).toISOString(),
     },
@@ -197,9 +212,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-phys-2',
       subject: 'Physics',
       topic: 'Kinematics',
+      category: 'Quiz',
       score: 7,
       total: 10,
       percentage: 70,
+      weightPercent: 15,
       durationMinutes: 26,
       date: new Date(now - day * 3).toISOString(),
     },
@@ -207,9 +224,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-chem-1',
       subject: 'Chemistry',
       topic: 'Organic Reactions',
+      category: 'Performance Task',
       score: 4,
       total: 10,
       percentage: 40,
+      weightPercent: 20,
       durationMinutes: 30,
       date: new Date(now - day * 1.5).toISOString(),
     },
@@ -217,9 +236,11 @@ function createSampleScores(): ScoreEntry[] {
       id: 'sample-eng-1',
       subject: 'English',
       topic: 'Reading Comprehension',
+      category: 'Quiz',
       score: 9,
       total: 10,
       percentage: 90,
+      weightPercent: 10,
       durationMinutes: 16,
       date: new Date(now - day * 0.5).toISOString(),
     },
@@ -407,8 +428,10 @@ export default function App() {
   const handleScoreSubmitted = async (payload: {
     subject: string;
     topic: string;
+    category?: string;
     score: number;
     total: number;
+    weightPercent?: number;
     durationMinutes: number;
     date: string;
   }) => {
@@ -419,9 +442,11 @@ export default function App() {
       id: scoreId,
       subject: payload.subject.trim(),
       topic: payload.topic.trim(),
+      category: payload.category,
       score: payload.score,
       total: payload.total,
       percentage,
+      weightPercent: payload.weightPercent,
       durationMinutes: payload.durationMinutes,
       date: payload.date || new Date().toISOString(),
     };
@@ -700,6 +725,10 @@ export default function App() {
 
         {activePage === 'insights' && (
           <div className="space-y-6">
+            <ComputedGradePreview
+              scores={scores}
+              onOpenScores={() => handleSelectPage('scores')}
+            />
             <PerformanceTrendChart scores={scores} />
             <StudyGuide
               history={history}

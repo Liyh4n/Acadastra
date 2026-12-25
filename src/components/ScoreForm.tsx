@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { OUTPUT_CATEGORIES } from '../types.ts';
 
 interface ScoreFormProps {
   onScoreSubmitted: (payload: {
     subject: string;
     topic: string;
+    category?: string;
     score: number;
     total: number;
+    weightPercent?: number;
     durationMinutes: number;
     date: string;
   }) => Promise<{ percentage: number; status: string }>;
@@ -31,8 +34,10 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
 }) => {
   const [subject, setSubject] = useState('');
   const [topic, setTopic] = useState('');
+  const [category, setCategory] = useState<string>('Quiz');
   const [score, setScore] = useState('');
   const [total, setTotal] = useState('');
+  const [weightPercent, setWeightPercent] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('20');
   const [attemptDate, setAttemptDate] = useState(getTodayDateInput);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,6 +59,7 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
 
   const numScorePreview = parseFloat(score);
   const numTotalPreview = parseFloat(total);
+  const numWeightPreview = parseFloat(weightPercent);
   const livePercent =
     !isNaN(numScorePreview) &&
     !isNaN(numTotalPreview) &&
@@ -61,6 +67,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
     numScorePreview >= 0 &&
     numScorePreview <= numTotalPreview
       ? Math.round((numScorePreview / numTotalPreview) * 100)
+      : null;
+
+  const liveContribution =
+    livePercent !== null &&
+    !isNaN(numWeightPreview) &&
+    numWeightPreview > 0 &&
+    numWeightPreview <= 100
+      ? Math.round(((numScorePreview / numTotalPreview) * numWeightPreview) * 10) / 10
       : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -73,6 +87,8 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
     const numScore = parseFloat(score);
     const numTotal = parseFloat(total);
     const numMinutes = parseFloat(durationMinutes);
+    const hasWeight = weightPercent.trim() !== '';
+    const numWeight = hasWeight ? parseFloat(weightPercent) : undefined;
 
     if (isNaN(numScore) || isNaN(numTotal)) {
       setMessage({
@@ -85,6 +101,17 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
     if (numScore < 0 || numScore > numTotal || numTotal <= 0) {
       setMessage({
         text: 'Score must be between 0 and total, and total must be above 0.',
+        isError: true,
+      });
+      return;
+    }
+
+    if (
+      numWeight !== undefined &&
+      (isNaN(numWeight) || numWeight < 0 || numWeight > 100)
+    ) {
+      setMessage({
+        text: 'Grade percentage must be between 0 and 100.',
         isError: true,
       });
       return;
@@ -104,23 +131,34 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
         ? new Date(`${attemptDate}T12:00:00`).toISOString()
         : new Date().toISOString();
 
+      const validWeight =
+        numWeight !== undefined && numWeight > 0
+          ? Math.round(numWeight * 10) / 10
+          : undefined;
+
       const res = await onScoreSubmitted({
         subject: subject.trim(),
         topic: topic.trim(),
+        category: category || undefined,
         score: Math.round(numScore),
         total: Math.round(numTotal),
+        weightPercent: validWeight,
         durationMinutes: Math.round(numMinutes),
         date: isoDate,
       });
 
+      const earnedText = validWeight
+        ? ` · +${Math.round(((numScore / numTotal) * validWeight) * 10) / 10}% of grade`
+        : '';
+
       setMessage({
-        text: `Saved ${res.percentage}% (${Math.round(numMinutes)} min) · ${res.status}.`,
+        text: `Saved ${res.percentage}%${earnedText} · ${res.status}.`,
         isError: false,
       });
       setScore('');
     } catch (err: any) {
       setMessage({
-        text: err.message || 'Could not save attempt.',
+        text: err.message || 'Could not save output.',
         isError: true,
       });
     } finally {
@@ -132,7 +170,7 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
     <section id="score-form-section" className="space-y-4">
       <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
         <h2 className="text-sm font-semibold text-[var(--text)]">
-          Log attempt
+          Log output
         </h2>
         <div className="flex items-center gap-3 text-xs">
           <button
@@ -155,10 +193,10 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
       <form
         id="scoreForm"
         onSubmit={handleSubmit}
-        className="grid grid-cols-6 gap-3"
+        className="grid grid-cols-12 gap-3"
       >
-        {/* Row 1: Subject & Topic */}
-        <div className="col-span-3 sm:col-span-2 lg:col-span-6">
+        {/* Subject & Topic */}
+        <div className="col-span-6 sm:col-span-4 lg:col-span-12">
           <label
             htmlFor="subject"
             className="block text-xs font-medium text-[var(--muted)] mb-1"
@@ -176,26 +214,48 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
           />
         </div>
 
-        <div className="col-span-3 sm:col-span-2 lg:col-span-6">
+        <div className="col-span-6 sm:col-span-4 lg:col-span-12">
           <label
             htmlFor="topic"
             className="block text-xs font-medium text-[var(--muted)] mb-1"
           >
-            Topic
+            Output title / topic
           </label>
           <input
             id="topic"
             type="text"
             required
-            placeholder="Derivatives"
+            placeholder="Midterm Quiz — Derivatives"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        {/* Date: tablet row 1 right; phone row 3 left; desktop row 4 */}
-        <div className="col-span-4 sm:col-span-2 lg:col-span-6 order-4 sm:order-none lg:order-4">
+        {/* Category */}
+        <div className="col-span-6 sm:col-span-4 lg:col-span-6 order-5 sm:order-none lg:order-5">
+          <label
+            htmlFor="output-category"
+            className="block text-xs font-medium text-[var(--muted)] mb-1"
+          >
+            Category
+          </label>
+          <select
+            id="output-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+          >
+            {OUTPUT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Date */}
+        <div className="col-span-6 sm:col-span-4 lg:col-span-6 order-6 sm:order-none lg:order-6">
           <label
             htmlFor="attempt-date"
             className="block text-xs font-medium text-[var(--muted)] mb-1"
@@ -212,8 +272,8 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
           />
         </div>
 
-        {/* Score / Out of / Min */}
-        <div className="col-span-2 sm:col-span-1 lg:col-span-2 order-1 sm:order-none lg:order-1">
+        {/* Score / Out of / Grade % / Minutes */}
+        <div className="col-span-6 sm:col-span-2 lg:col-span-6 order-1 sm:order-none lg:order-1">
           <label
             htmlFor="score"
             className="block text-xs font-medium text-[var(--muted)] mb-1"
@@ -227,14 +287,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             step="1"
             min="0"
             required
-            placeholder="8"
+            placeholder="16"
             value={score}
             onChange={(e) => setScore(e.target.value)}
             className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="col-span-2 sm:col-span-1 lg:col-span-2 order-2 sm:order-none lg:order-2">
+        <div className="col-span-6 sm:col-span-2 lg:col-span-6 order-2 sm:order-none lg:order-2">
           <label
             htmlFor="total"
             className="block text-xs font-medium text-[var(--muted)] mb-1"
@@ -248,19 +308,40 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             step="1"
             min="1"
             required
-            placeholder="10"
+            placeholder="20"
             value={total}
             onChange={(e) => setTotal(e.target.value)}
             className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <div className="col-span-2 sm:col-span-1 lg:col-span-2 order-3 sm:order-none lg:order-3">
+        <div className="col-span-6 sm:col-span-2 lg:col-span-6 order-3 sm:order-none lg:order-3">
+          <label
+            htmlFor="weight-percent"
+            className="block text-xs font-medium text-[var(--muted)] mb-1 whitespace-nowrap"
+          >
+            Grade %
+          </label>
+          <input
+            id="weight-percent"
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min="0"
+            max="100"
+            placeholder="20"
+            value={weightPercent}
+            onChange={(e) => setWeightPercent(e.target.value)}
+            className="w-full px-2.5 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder-[var(--muted)]/60 tabular-nums focus:outline-none focus:border-[var(--primary)]"
+          />
+        </div>
+
+        <div className="col-span-6 sm:col-span-2 lg:col-span-6 order-4 sm:order-none lg:order-4">
           <label
             htmlFor="duration-minutes"
-            className="block text-xs font-medium text-[var(--muted)] mb-1"
+            className="block text-xs font-medium text-[var(--muted)] mb-1 whitespace-nowrap"
           >
-            Min
+            Minutes
           </label>
           <input
             id="duration-minutes"
@@ -277,12 +358,11 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
           />
         </div>
 
-        {/* Live accuracy preview */}
-        <div className="col-span-2 sm:col-span-3 lg:col-span-6 order-5 sm:order-none lg:order-5 flex items-end sm:items-center lg:items-center justify-between gap-3">
-          <p className="text-xs text-[var(--muted)] pb-2 sm:pb-0 tabular-nums">
+        {/* Live accuracy + weighted contribution preview */}
+        <div className="col-span-12 sm:col-span-12 lg:col-span-12 order-7 sm:order-none lg:order-7 flex items-center justify-between gap-3">
+          <p className="text-xs text-[var(--muted)] tabular-nums">
             {livePercent !== null ? (
               <>
-                <span className="hidden sm:inline">Accuracy: </span>
                 <strong
                   className="font-mono font-semibold text-sm"
                   style={{
@@ -296,9 +376,14 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
                 >
                   {livePercent}%
                 </strong>
+                {liveContribution !== null && (
+                  <span className="ml-1.5 text-[var(--muted)]">
+                    · +{liveContribution}% of grade
+                  </span>
+                )}
               </>
             ) : (
-              <span className="hidden sm:inline">Enter score &amp; total for %</span>
+              <span className="hidden sm:inline">Add Grade % to compute weighted score</span>
             )}
           </p>
 
@@ -307,18 +392,18 @@ export const ScoreForm: React.FC<ScoreFormProps> = ({
             disabled={isSubmitting}
             className="hidden sm:inline-flex lg:hidden py-2 px-5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold rounded-md transition-colors cursor-pointer text-sm disabled:opacity-50 whitespace-nowrap"
           >
-            Save attempt
+            Save output
           </button>
         </div>
 
         {/* Full-width Save button on phone & desktop left column */}
-        <div className="col-span-6 sm:hidden lg:block lg:col-span-6 order-6 pt-0.5">
+        <div className="col-span-12 sm:hidden lg:block lg:col-span-12 order-8 pt-0.5">
           <button
             type="submit"
             disabled={isSubmitting}
             className="w-full py-2.5 lg:py-2 px-4 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold rounded-md transition-colors cursor-pointer text-sm disabled:opacity-50 whitespace-nowrap"
           >
-            Save attempt
+            Save output
           </button>
         </div>
       </form>

@@ -17,16 +17,38 @@ export const EDUCATION_LEVEL_OPTIONS = [
   'Self-study',
 ] as const;
 
+export const OUTPUT_CATEGORIES = [
+  'Quiz',
+  'Exam',
+  'Performance Task',
+  'Homework',
+  'Project',
+  'Activity / Lab',
+  'Recitation',
+  'Other',
+] as const;
+
+export type OutputCategory = (typeof OUTPUT_CATEGORIES)[number];
+
 export interface ScoreEntry {
   id: string;
   userId?: string;
   subject: string;
   topic: string;
+  category?: string;
   score: number;
   total: number;
   percentage: number;
+  weightPercent?: number;
   durationMinutes?: number;
   date: string;
+}
+
+export interface WeightedGradeSummary {
+  weightedCount: number;
+  totalWeight: number;
+  earnedPoints: number;
+  projectedGrade: number | null;
 }
 
 export interface StudyTask {

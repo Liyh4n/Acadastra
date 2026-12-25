@@ -177,7 +177,7 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({
           <p className="font-medium text-sm text-[var(--text)] mb-1">
             No trend data yet
           </p>
-          <p>Log a few practice attempts on the Scores page to see charts here.</p>
+          <p>Log a few outputs on the Scores page to see charts here.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">

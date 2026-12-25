@@ -441,42 +441,76 @@ export const StudyCalendar: React.FC<StudyCalendarProps> = ({
           <p className="text-xs font-medium text-[var(--text)]">
             Schedule task
           </p>
-          <input
-            type="text"
-            placeholder="Task title"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            className="w-full px-3 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
-          />
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <input
-              type="text"
-              placeholder="Subject"
-              value={newSubject}
-              onChange={(e) => setNewSubject(e.target.value)}
-              className="col-span-2 sm:col-span-1 px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
-            />
-            <input
-              type="number"
-              inputMode="numeric"
-              min="5"
-              max="480"
-              step="5"
-              value={newMinutes}
-              onChange={(e) => setNewMinutes(e.target.value)}
-              aria-label="Estimated minutes"
-              className="px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)]"
-            />
-            <select
-              value={newPriority}
-              onChange={(e) => setNewPriority(e.target.value as StudyTask['priority'])}
-              aria-label="Priority"
-              className="px-2 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+          <div>
+            <label
+              htmlFor="cal-task-title"
+              className="block text-[11px] font-medium text-[var(--muted)] mb-1"
             >
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
+              Task title
+            </label>
+            <input
+              id="cal-task-title"
+              type="text"
+              placeholder="Finish problem set"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="w-full px-3 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="col-span-2 sm:col-span-1">
+              <label
+                htmlFor="cal-task-subject"
+                className="block text-[11px] font-medium text-[var(--muted)] mb-1"
+              >
+                Subject
+              </label>
+              <input
+                id="cal-task-subject"
+                type="text"
+                placeholder="Calculus"
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value)}
+                className="w-full px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] placeholder-[var(--muted)]/60 focus:outline-none focus:border-[var(--primary)]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="cal-task-minutes"
+                className="block text-[11px] font-medium text-[var(--muted)] mb-1"
+              >
+                Minutes
+              </label>
+              <input
+                id="cal-task-minutes"
+                type="number"
+                inputMode="numeric"
+                min="5"
+                max="480"
+                step="5"
+                value={newMinutes}
+                onChange={(e) => setNewMinutes(e.target.value)}
+                className="w-full px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] tabular-nums focus:outline-none focus:border-[var(--primary)]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="cal-task-priority"
+                className="block text-[11px] font-medium text-[var(--muted)] mb-1"
+              >
+                Priority
+              </label>
+              <select
+                id="cal-task-priority"
+                value={newPriority}
+                onChange={(e) => setNewPriority(e.target.value as StudyTask['priority'])}
+                className="w-full px-2 py-2.5 sm:py-1.5 text-sm sm:text-xs bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+              >
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
           </div>
           {formError && (
             <p className="text-[11px] font-medium text-[var(--danger)]">

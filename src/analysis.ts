@@ -3,7 +3,46 @@ import type {
   AnalysisResult,
   TopicHistory,
   SubjectSummary,
+  WeightedGradeSummary,
 } from './types.ts';
+
+export function computeWeightedGrade(
+  entries: ScoreEntry[]
+): WeightedGradeSummary {
+  const weighted = entries.filter(
+    (item) =>
+      typeof item.weightPercent === 'number' &&
+      Number.isFinite(item.weightPercent) &&
+      item.weightPercent > 0
+  );
+
+  if (weighted.length === 0) {
+    return {
+      weightedCount: 0,
+      totalWeight: 0,
+      earnedPoints: 0,
+      projectedGrade: null,
+    };
+  }
+
+  const totalWeight = weighted.reduce(
+    (sum, item) => sum + (item.weightPercent || 0),
+    0
+  );
+  const earnedPoints = weighted.reduce((sum, item) => {
+    const ratio = item.total > 0 ? item.score / item.total : item.percentage / 100;
+    return sum + ratio * (item.weightPercent || 0);
+  }, 0);
+
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+
+  return {
+    weightedCount: weighted.length,
+    totalWeight: round1(totalWeight),
+    earnedPoints: round1(earnedPoints),
+    projectedGrade: totalWeight > 0 ? round1((earnedPoints / totalWeight) * 100) : null,
+  };
+}
 
 export function formatDuration(minutes: number): string {
   const safe = Math.max(0, Math.round(minutes));
@@ -41,7 +80,7 @@ export function analyzeScore(score: number, total: number): AnalysisResult {
     status = 'Making Progress';
     priority = 'Medium';
     activity =
-      'Revisit the mistakes from your latest attempt and practice 5–8 targeted questions on the same sub-skill.';
+      'Revisit the mistakes from your latest output and practice 5–8 targeted questions on the same sub-skill.';
   } else {
     status = 'Good Progress';
     priority = 'Maintenance';

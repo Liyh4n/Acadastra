@@ -127,7 +127,7 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
 
       {sortedHistory.length === 0 ? (
         <div className="py-10 text-xs text-[var(--muted)]">
-          Log a practice attempt to see which topics need review first.
+          Log an output to see which topics need review first.
         </div>
       ) : (
         <ul className="divide-y divide-[var(--border)]">

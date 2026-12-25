@@ -226,7 +226,7 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
                 onClick={() => onNavigate('scores')}
                 className="text-[var(--primary)] font-medium hover:underline cursor-pointer"
               >
-                Log a practice attempt
+                Log an output
               </button>
             </div>
           ) : (

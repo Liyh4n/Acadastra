@@ -208,9 +208,9 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
         <div className="col-span-1 lg:col-span-1">
           <label
             htmlFor="task-minutes"
-            className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            className="block text-xs font-medium text-[var(--muted)] mb-1.5 whitespace-nowrap"
           >
-            Min
+            Minutes
           </label>
           <input
             id="task-minutes"

@@ -67,11 +67,11 @@ export const PAGE_TITLES: Record<WorkspacePage, { title: string; subtitle: strin
   },
   scores: {
     title: 'Scores',
-    subtitle: 'Log practice attempts and browse your history.',
+    subtitle: 'Log outputs, grade percentages, and track your computed grade.',
   },
   insights: {
     title: 'Insights',
-    subtitle: 'Track subject trends and decide what to review next.',
+    subtitle: 'Preview your computed grade, track subject trends, and plan what to review next.',
   },
 };
 
@@ -254,7 +254,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="lg:hidden">Log</span>
-              <span className="hidden lg:inline">Log Attempt</span>
+              <span className="hidden lg:inline">Log Output</span>
             </button>
           </div>
         </div>
@@ -338,7 +338,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
                 className="w-full py-2 px-3 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Log Attempt</span>
+                <span>Log Output</span>
               </button>
             </div>
 

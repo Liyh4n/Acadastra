@@ -40,9 +40,9 @@ const STEPS = [
   },
   {
     number: '03',
-    title: 'Log practice attempts',
+    title: 'Log outputs & grade weights',
     description:
-      'Record your score, total items, time spent, and date after any quiz, worksheet, or review session.',
+      'Record your score, total items, grade percentage, time spent, and date for every quiz, project, or output.',
     icon: ClipboardEdit,
   },
   {
@@ -206,7 +206,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 Score tracking
               </p>
               <p className="text-sm font-semibold text-[var(--text)]">
-                Log attempts with accuracy percentages and study time
+                Log outputs with grade percentages and automatic computation
               </p>
             </div>
             <div className="py-5 md:pl-6">

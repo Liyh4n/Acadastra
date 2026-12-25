@@ -10,6 +10,7 @@ import { PerformanceTrendChart } from './components/PerformanceTrendChart.tsx';
 import { StudyGuide } from './components/StudyGuide.tsx';
 import { PracticeHistory } from './components/PracticeHistory.tsx';
 import { ProfileModal } from './components/ProfileModal.tsx';
+import { ResetModal } from './components/ResetModal.tsx';
 import { CreatorCredit } from './components/CreatorCredit.tsx';
 import { LoadingScreen } from './components/LoadingScreen.tsx';
 import {
@@ -333,6 +334,7 @@ export default function App() {
   );
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   const [scores, setScores] = useState<ScoreEntry[]>(() => readStoredScores());
   const [history, setHistory] = useState<TopicHistory[]>(() =>
@@ -455,6 +457,16 @@ export default function App() {
 
   const handleClearAll = async () => {
     applyScores([]);
+  };
+
+  const handleConfirmReset = (includeProfile: boolean) => {
+    applyScores([]);
+    applyTasks([]);
+    applySessions([]);
+    setAttemptPrefill(null);
+    if (includeProfile) {
+      handleClearProfile();
+    }
   };
 
   const handleDeleteRecord = async (id: string) => {
@@ -593,6 +605,7 @@ export default function App() {
         onSelectPage={handleSelectPage}
         onGoHome={handleGoHome}
         onOpenScoreForm={handleOpenScoreForm}
+        onOpenReset={() => setResetModalOpen(true)}
         user={user}
         onOpenProfile={handleOpenProfile}
         theme={theme}
@@ -706,13 +719,22 @@ export default function App() {
               </span>
               <CreatorCredit />
             </div>
-            <button
-              type="button"
-              onClick={handleGoHome}
-              className="hover:text-[var(--text)] transition-colors cursor-pointer"
-            >
-              Welcome page
-            </button>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(true)}
+                className="hover:text-[var(--danger)] transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={handleGoHome}
+                className="hover:text-[var(--text)] transition-colors cursor-pointer"
+              >
+                Welcome page
+              </button>
+            </div>
           </div>
         </footer>
       </div>
@@ -723,6 +745,13 @@ export default function App() {
         currentProfile={user}
         onSaveProfile={handleSaveProfile}
         onClearProfile={handleClearProfile}
+      />
+
+      <ResetModal
+        isOpen={resetModalOpen}
+        hasProfile={Boolean(user)}
+        onClose={() => setResetModalOpen(false)}
+        onConfirmReset={handleConfirmReset}
       />
     </div>
   );

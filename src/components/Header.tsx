@@ -9,6 +9,7 @@ import {
   ListTodo,
   Menu,
   Plus,
+  RotateCcw,
   Share2,
   Timer,
   User,
@@ -24,6 +25,7 @@ interface AppShellNavProps {
   onSelectPage: (page: WorkspacePage) => void;
   onGoHome: () => void;
   onOpenScoreForm: () => void;
+  onOpenReset: () => void;
   user: UserProfile | null;
   onOpenProfile: () => void;
   theme: Theme;
@@ -78,6 +80,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
   onSelectPage,
   onGoHome,
   onOpenScoreForm,
+  onOpenReset,
   user,
   onOpenProfile,
   theme,
@@ -205,6 +208,16 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
               ) : (
                 <Share2 className="w-3.5 h-3.5" />
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenReset}
+              title="Reset workspace"
+              aria-label="Reset workspace"
+              className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
             </button>
 
             <ThemeToggle
@@ -402,6 +415,18 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
                     <span>Copy link</span>
                   </>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenReset();
+                }}
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-[var(--muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4 opacity-75 shrink-0" />
+                <span>Reset workspace</span>
               </button>
             </nav>
 
